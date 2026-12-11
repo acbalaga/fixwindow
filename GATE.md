@@ -2,15 +2,15 @@
 
 Fred's base gate and Fix Window v1 gate, checked on 11 Dec 2026. Browser checks run in GitHub Actions (`.github/workflows/gate.yml`) on every pull request and on `main`. Their numbers are in the run's annotations (open the run, then the "gate" job summary).
 
-Evidence run: [gate run 48751608754](https://github.com/acbalaga/fixwindow/actions/runs/48751608754), commit 32b83c9 on branch `gate-fixes`.
+Evidence run: [gate run 48756271331](https://github.com/acbalaga/fixwindow/actions/runs/48756271331), commit bb6228b on branch `gate-fixes`, after the one-thumb layout change.
 
 ## Base gate
 
 | Line | Result | Evidence | Date |
 |---|---|---|---|
-| Lighthouse mobile: Performance ≥ 90 | Pass, median 96 of 3 runs (73, 96, 97) | Gate run, Lighthouse notice | 11 Dec 2026 |
+| Lighthouse mobile: Performance ≥ 90 | Pass, median 96 of 3 runs (95, 96, 97) | Gate run, Lighthouse notice | 11 Dec 2026 |
 | Lighthouse mobile: Accessibility ≥ 90 | Pass, 100 on all 3 runs | Gate run, Lighthouse notice | 11 Dec 2026 |
-| LCP under 2.5 s on simulated slow 4G | Pass, median 0.76 s (worst run 0.83 s) | Gate run, Lighthouse notice (simulated throttling, mobile) | 11 Dec 2026 |
+| LCP under 2.5 s on simulated slow 4G | Pass, median 0.76 s (all 3 runs 0.76 s) | Gate run, Lighthouse notice (simulated throttling, mobile) | 11 Dec 2026 |
 | 0 console errors or warnings through one full loop | Pass, 0 in all 6 browser and size runs | Gate run, Browser notices; loop is menu, tutorial, ready, full shift, result, How it works, Play again (`e2e/gate.spec.ts`) | 11 Dec 2026 |
 | Renders at 360×640, 390×844, 430×932 with no horizontal scroll | Pass at all three sizes | Gate run; screenshots in the "gate" artifact | 11 Dec 2026 |
 | Playwright WebKit and Chromium | Pass, both engines at all three sizes | `playwright.gate.config.ts` (6 projects) | 11 Dec 2026 |
@@ -21,8 +21,8 @@ Evidence run: [gate run 48751608754](https://github.com/acbalaga/fixwindow/actio
 
 Notes on the Lighthouse runs:
 
-- The first run each time is a cold start, with total blocking time around 1.1 to 1.2 s and performance in the 70s. Runs 2 and 3 sit at 96 to 100. The gate scores the median of three runs.
-- Layout shift is 0.114 since the font preloads came out (they caused three WebKit console warnings). It is not a gate line, but it is above Google's 0.1 "good" mark. Worth a follow-up if the score drops.
+- The first run is sometimes a cold start, with total blocking time up to 1.2 s and performance in the 70s (seen on earlier runs, not on the evidence run). The gate scores the median of three runs.
+- Layout shift is 0.11 to 0.13 since the font preloads came out (they caused three WebKit console warnings). It is not a gate line, but it is above Google's 0.1 "good" mark. Worth a follow-up if the score drops.
 
 ## Fix Window v1 gate
 
@@ -32,10 +32,10 @@ Notes on the Lighthouse runs:
 | Generic machines, no brands or sites | Pass | `test/content.test.ts` checks a brand and site list and that the plant is the five generic machines: pump, fan, gearbox, transformer, inverter | 11 Dec 2026 |
 | Unit tests: score = output minus parts, uptime beside it | Pass | `test/score.test.ts`: a scripted perfect shift gives output 4,500, parts 0, uptime 100; value always equals output minus parts; parts equal the sum of each fix's parts cost; the HUD and result screen both show uptime next to value | 11 Dec 2026 |
 | P-F simulation, 100 runs each; inspection must beat run to failure and fixed replacement on median value | Pass | `test/strategies.test.ts`; table below | 11 Dec 2026 |
-| P visibly detectable before F on every machine type | Pass | `docs/gate/pf-pump.png`, `pf-fan.png`, `pf-gearbox.png`, `pf-transformer.png`, `pf-inverter.png` | 11 Dec 2026 |
-| Every input reachable in the bottom 60% of a portrait screen | **Fail, needs Fred's design call** | Gate run, Browser notices: Skip (top 1 to 4%), Start shift (17 to 25%), Pause and Mute (1%), machine 1 (7 to 10%), machine 2 (25 to 28%) | 11 Dec 2026 |
-| Single input type only (tap or hold), no second-finger actions | **Fail, needs Fred's design call** | The game uses tap to fix and hold to inspect, so two input types. No second-finger actions anywhere | 11 Dec 2026 |
-| Ready for Fred to deploy | **Not yet**, waits on the two lines above | | 11 Dec 2026 |
+| P visibly detectable before F on every machine type | Pass | `docs/gate/pf-pump.png`, `pf-fan.png`, `pf-gearbox.png`, `pf-transformer.png`, `pf-inverter.png` (drawn at 390×844). On small phones the bays are shorter, and the status word, lamp, line colour and machine signs still show P | 11 Dec 2026 |
+| Every input reachable in the bottom 60% of a portrait screen | Pass, 0 controls above the 40% line on any screen | Gate run, Browser notices (menu, tutorial, ready, play including all five machines, result). Pause and Mute sit on a row at the 40% line, the machines fill the space below it, the tutorial's Skip sits at the foot of the coach panel, and the Ready and Paused panels sit low | 11 Dec 2026 |
+| Single input type only (tap or hold), no second-finger actions | **Accepted exception (Fred, 11 Dec 2026)** | The game uses tap to fix and hold to inspect. Fred chose to keep both because holding to inspect is the P-F lesson. No second-finger actions anywhere | 11 Dec 2026 |
+| Ready for Fred to deploy | Pass, once pull request 3 is merged | Tests and gate green on bb6228b | 11 Dec 2026 |
 
 ### P-F simulation table
 
