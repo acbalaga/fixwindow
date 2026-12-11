@@ -304,7 +304,7 @@ export class Renderer {
 
     // Label row.
     const label = `${i + 1}  ${m.spec.label}`;
-    c.font = `700 ${clamp(r.h * 0.13, 12, 15)}px "B612", system-ui, sans-serif`;
+    c.font = `700 ${clamp(r.h * 0.13, 12, 15)}px "Sofia Sans", system-ui, sans-serif`;
     c.textBaseline = "top";
     c.textAlign = "left";
     c.fillStyle = COLORS.muted;
@@ -326,7 +326,7 @@ export class Renderer {
     c.restore();
     c.save();
     c.globalAlpha = clamp(age / 0.25, 0, 1);
-    c.font = `700 ${clamp(r.h * 0.11, 11, 14)}px "B612 Mono", ui-monospace, monospace`;
+    c.font = `700 ${clamp(r.h * 0.11, 11, 14)}px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
     c.textAlign = "right";
     c.fillStyle = color === COLORS.inkDim ? COLORS.muted : color;
     c.fillText(word, lampX - 12, r.y + 9 - 4 * (1 - clamp(age / 0.25, 0, 1)));
@@ -358,7 +358,7 @@ export class Renderer {
       c.beginPath();
       c.arc(hx, hy, rr, -Math.PI / 2, -Math.PI / 2 + TAU * fx.hold.p);
       c.stroke();
-      c.font = `700 10px "B612 Mono", ui-monospace, monospace`;
+      c.font = `700 10px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
       c.fillStyle = COLORS.scan;
       c.textAlign = "center";
       c.textBaseline = "middle";
@@ -445,7 +445,7 @@ export class Renderer {
     c.arc(lastX, yOf((t[n - 2]! + 3 * t[n - 1]!) / 4), 2.6, 0, TAU);
     c.fill();
 
-    c.font = `400 10px "B612 Mono", ui-monospace, monospace`;
+    c.font = `400 10px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
     c.fillStyle = COLORS.inkDim;
     c.textAlign = "left";
     c.textBaseline = "top";
@@ -794,13 +794,13 @@ export class Renderer {
       }
       c.stroke();
     }
-    c.font = `400 10px "B612 Mono", ui-monospace, monospace`;
+    c.font = `400 10px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
     c.fillStyle = COLORS.scan;
     c.textAlign = "left";
     c.textBaseline = "top";
     c.fillText(thermal ? "THERMAL SCAN" : "VIBRATION SCAN", x0 + 6, y0 + 5);
     const verdict = fault ? "FAULT FOUND" : m.finding === "glitch" ? "SENSOR GLITCH" : "NO FAULT";
-    c.font = `700 12px "B612 Mono", ui-monospace, monospace`;
+    c.font = `700 12px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
     c.fillStyle = fault ? COLORS.amber : COLORS.scan;
     c.textBaseline = "bottom";
     c.fillText(verdict, x0 + 6, y0 + h - 4);
@@ -820,7 +820,7 @@ export class Renderer {
     c.fill();
     c.textAlign = "left";
     c.textBaseline = "top";
-    c.font = `400 10px "B612 Mono", ui-monospace, monospace`;
+    c.font = `400 10px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
     if (v !== "repair") {
       c.fillStyle = COLORS.amber;
       c.fillText(v === "broken" ? "TECHNICIAN ON THE WAY" : "ON THE WAY TO FIX", T.x + 6, T.y + 5);
@@ -840,7 +840,7 @@ export class Renderer {
     c.fillStyle = COLORS.amber;
     roundRect(c, bx, by, Math.max(9, bw * p), 9, 4.5);
     c.fill();
-    c.font = `700 12px "B612", system-ui, sans-serif`;
+    c.font = `700 12px "Sofia Sans", system-ui, sans-serif`;
     c.fillStyle = COLORS.text;
     c.textBaseline = "bottom";
     c.fillText(`Back in ${Math.max(0, m.repairLeft).toFixed(1)} s`, T.x + 6, T.y + T.h - 4);
@@ -949,7 +949,7 @@ export class Renderer {
       c.translate(box.cx, box.cy - (fx.reducedMotion ? 0 : rise * 18));
       c.scale(pop, pop);
       const size = clamp(r.h * 0.13, 14, 17);
-      c.font = `700 ${size}px "B612", system-ui, sans-serif`;
+      c.font = `700 ${size}px "Sofia Sans", system-ui, sans-serif`;
       const tw = c.measureText(p.text).width;
       // A solid pill, so the label reads over the drawing.
       c.fillStyle = "rgba(20, 23, 27, 0.92)";
@@ -986,7 +986,7 @@ export class Renderer {
     c.lineWidth = 1.5;
     roundRect(c, x, y, w, 40, 10);
     c.stroke();
-    c.font = `700 15px "B612", system-ui, sans-serif`;
+    c.font = `700 15px "Sofia Sans", system-ui, sans-serif`;
     c.fillStyle = COLORS.text;
     c.textAlign = "center";
     c.textBaseline = "middle";

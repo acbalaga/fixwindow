@@ -1,30 +1,30 @@
 @font-face {
-  font-family: "B612";
-  src: url("/fonts/b612-latin-400.woff2") format("woff2");
+  font-family: "Sofia Sans";
+  src: url("/fonts/sofia-sans-latin-400.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: "B612";
-  src: url("/fonts/b612-latin-700.woff2") format("woff2");
+  font-family: "Sofia Sans";
+  src: url("/fonts/sofia-sans-latin-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
-  font-family: "B612 Mono";
-  src: url("/fonts/b612-mono-latin-400.woff2") format("woff2");
+  font-family: "Sofia Sans Semi Condensed";
+  src: url("/fonts/sofia-sans-semi-condensed-latin-400.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: "B612 Mono";
-  src: url("/fonts/b612-mono-latin-700.woff2") format("woff2");
+  font-family: "Sofia Sans Semi Condensed";
+  src: url("/fonts/sofia-sans-semi-condensed-latin-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
-  font-family: "Big Shoulders Stencil";
-  src: url("/fonts/big-shoulders-stencil-latin-800.woff2") format("woff2");
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("/fonts/sofia-sans-extra-condensed-latin-800.woff2") format("woff2");
   font-weight: 800;
   font-display: swap;
 }
@@ -41,9 +41,9 @@
   --good: #5fd08a;
   --close: #f5d547;
   --too: #e8eaed;
-  --sans: "B612", system-ui, sans-serif;
-  --mono: "B612 Mono", ui-monospace, monospace;
-  --stencil: "Big Shoulders Stencil", "Arial Narrow", sans-serif;
+  --sans: "Sofia Sans", system-ui, sans-serif;
+  --mono: "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif;
+  --display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
   color-scheme: dark;
 }
 
@@ -208,18 +208,18 @@ h2 {
 }
 h1,
 h2:not(.sub) {
-  font-family: var(--stencil);
+  font-family: var(--display);
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.01em;
-  line-height: 0.95;
+  letter-spacing: 0;
+  line-height: 0.9;
 }
 h1 {
   margin-top: 4px;
-  font-size: 68px;
+  font-size: 76px;
 }
 h2:not(.sub) {
-  font-size: 40px;
+  font-size: 44px;
 }
 .tag {
   margin: 0 0 18px;
@@ -399,10 +399,10 @@ h2.sub {
 
 .result .big {
   margin: 0;
-  font-family: var(--stencil);
+  font-family: var(--display);
   font-weight: 800;
-  font-size: 88px;
-  line-height: 1;
+  font-size: 96px;
+  line-height: 0.95;
   font-variant-numeric: tabular-nums;
 }
 .result .rank {
