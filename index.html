@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14171b" />
+    <meta name="description" content="Fix Window: a one-thumb game. Keep five machines running by fixing each one after it warns you and before it breaks." />
+    <title>Fix Window</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/sofia-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sofia-sans-extra-condensed-latin-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sofia-sans-semi-condensed-latin-700.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Fix Window" />
+    <meta property="og:description" content="Fix each machine after it warns you and before it breaks. A daily 90-second one-thumb game." />
+    <meta property="og:url" content="https://fixwindow.acbalaga.dev/" />
+    <meta property="og:image" content="https://fixwindow.acbalaga.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Fix Window: a P-F curve with zones for too early, early catch, good catch, close call and breakdown" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header id="hud" class="hud" hidden>
+      <div class="stat clock"><small>Shift</small><span id="clock">90</span></div>
+      <div class="stat"><small>Value</small><span id="value">0</span></div>
+      <div class="stat"><small>Uptime</small><span id="uptime">100%</span></div>
+      <button id="pause" class="icon-btn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+      </button>
+      <button id="mute" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false">
+        <svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" /></svg>
+        <svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9.5l5 5M22 9.5l-5 5" fill="none" /></svg>
+      </button>
+    </header>
+
+    <div id="coach" class="coach" hidden>
+      <p id="coach-text" aria-live="polite"></p>
+      <button id="coach-skip" class="link-btn" type="button">Skip</button>
+    </div>
+
+    <canvas id="plant" aria-label="Plant floor with five machines. Tap a machine to fix it, press and hold to inspect it. Keys 1 to 5 fix, Shift with 1 to 5 inspects."></canvas>
+    <p id="live" class="sr-only" aria-live="polite"></p>
+
+    <section id="menu" class="panel">
+      <h1>Fix Window</h1>
+      <p class="tag">Five machines, one technician, 90 seconds. Fix each machine after its fault starts and before it breaks.</p>
+      <ul class="controls">
+        <li><b>Tap</b> a machine to send the technician to fix it.</li>
+        <li><b>Press and hold</b> half a second to scan it first.</li>
+      </ul>
+      <h2 class="sub">Read the line on the right</h2>
+      <ol class="ladder">
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln flat" d="M2 24L12 23L22 24L32 23L42 24L52 23L62 24"/></svg><div><b>Flat along the bottom</b> Healthy. Leave it. Fixing now is <b class="c-too">too early</b>: 60 parts wasted, and the work can start a new fault.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln creep" d="M2 24L22 24L34 22L46 19L56 17L62 15"/></svg><div><b>Creeping up, no warning yet</b> A fault has started. Some faults skip the line and show on the machine instead: a leak, a rattle, a hot spot or smoke. A scan confirms it. Fix now for an <b class="c-early">early catch</b>: 40 parts, back in 1.5 s.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln warn" d="M2 23L18 21L32 17L46 13L62 10"/></svg><div><b>Over the amber line, WARNING</b> Fix for a <b class="c-good">good catch</b>: 60 parts, 1.5 s.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln crit" d="M2 20L18 16L32 12L46 8L62 4"/></svg><div><b>Over the red line, CRITICAL</b> It shakes. Fix for a <b class="c-close">close call</b>: 120 parts, 3 s down.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln down" d="M2 14L22 8L36 5L38 25L62 25"/></svg><div><b>DOWN</b> A <b class="c-brk">breakdown</b>: 300 parts, 5 s down, and the machines next to it wear twice as fast for 6 s.</div></li>
+      </ol>
+      <p class="played" id="menu-played" hidden></p>
+      <div class="actions">
+        <button id="start" class="btn" type="button">Start shift <span id="menu-day"></span></button>
+        <button id="learn" class="btn ghost" type="button">How to play</button>
+      </div>
+      <p class="foot">A fun build by <a href="https://acbalaga.dev">acbalaga.dev</a></p>
+    </section>
+
+    <section id="paused" class="panel" hidden>
+      <h2>Paused</h2>
+      <p class="played" id="paused-note"></p>
+      <div class="actions stack">
+        <button id="resume" class="btn" type="button">Resume</button>
+        <button id="quit" class="btn ghost" type="button">End shift</button>
+      </div>
+    </section>
+
+    <section id="ready" class="panel" hidden>
+      <h2>You're ready</h2>
+      <p class="tag" id="ready-note">The machines wear faster every 30 seconds.</p>
+      <div class="actions">
+        <button id="ready-start" class="btn" type="button">Start shift</button>
+      </div>
+    </section>
+
+    <section id="result" class="panel result" aria-live="polite" hidden>
+      <h2 id="result-title"></h2>
+      <p class="big" id="result-value">0</p>
+      <p class="rank" id="result-rank"></p>
+      <dl class="numbers">
+        <div><dt>Uptime</dt><dd id="r-uptime"></dd></div>
+        <div><dt>Breakdowns</dt><dd id="r-breakdowns"></dd></div>
+        <div><dt>Life used</dt><dd id="r-life"></dd></div>
+      </dl>
+      <figure class="curve">
+        <svg id="pf" viewBox="0 0 320 150" role="img" aria-labelledby="pf-cap"></svg>
+        <figcaption id="pf-cap">Engineers call this the P-F curve: the time between the first warning (P) and failure (F). Real ones run days to months; this shift squeezes them into seconds.</figcaption>
+      </figure>
+      <p class="squares" id="result-squares"></p>
+      <p class="played" id="result-note"></p>
+      <div class="actions">
+        <button id="share" class="btn" type="button">Share</button>
+        <button id="again" class="btn ghost" type="button">Play again</button>
+      </div>
+      <button id="how" class="link-btn" type="button" aria-expanded="false" aria-controls="how-text">How it works</button>
+      <div id="how-text" class="how" hidden>
+        <p>Every machine wears out on a hidden curve. A fault starts at P, the reading creeps up, then crosses the amber line (WARNING), then the red line (CRITICAL), and the machine breaks at F.</p>
+        <p><b class="c-early">Early catch</b> while only the reading or a scan shows it: 40 parts. <b class="c-good">Good catch</b> after the warning: 60. <b class="c-close">Close call</b> once critical: 120 and 3 s down. <b class="c-too">Too early</b> on a healthy machine: 60, and sometimes the work starts a new fault. <b class="c-brk">Breakdown</b>: 300, 5 s repair, and the machines next to it wear twice as fast for 6 s.</p>
+        <p>Each running machine earns 10 a second. From 30 s, a machine can show a warning with nothing wrong; its reading stays flat, and a scan tells you. Three machines down at once trips the plant and ends the shift.</p>
+      </div>
+      <pre class="share-preview" id="share-preview"></pre>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "Fix Window",
+  "short_name": "Fix Window",
+  "description": "A one-thumb maintenance game: fix machines between the first sign and the breakdown.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14171b",
+  "theme_color": "#14171b",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
