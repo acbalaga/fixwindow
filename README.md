@@ -64,8 +64,8 @@ The game is a static site served by a Worker with static assets. There is no ser
    - Root directory: `/`
    - Production branch: `main`
 4. Save and deploy. The Worker name comes from `wrangler.jsonc` (`fixwindow`).
-5. The first deploy attaches `fixwindow.acbalaga.dev` as a custom domain (it is in `wrangler.jsonc` under `routes`). `acbalaga.dev` has to be a zone in the same Cloudflare account. To test on the `*.workers.dev` address first, delete the `routes` entry before the first deploy and add it back later.
-6. With `preview_urls` on, every branch pushed after that gets its own preview address, shown on the pull request's Cloudflare check.
+5. The first deploy attaches `fixwindow.acbalaga.dev` as a custom domain (it is in `wrangler.jsonc` under `routes`). `acbalaga.dev` has to be a zone in the same Cloudflare account.
+6. `workers_dev` and `preview_urls` are off in `wrangler.jsonc`, so the game only answers at `fixwindow.acbalaga.dev`. Turn them on there if you want a `workers.dev` or per-branch preview address.
 
 Response headers (CSP and caching) live in `public/_headers`.
 

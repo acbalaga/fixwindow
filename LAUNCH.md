@@ -27,7 +27,7 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 
 ## Decisions for Fred before going public
 
-- [ ] **Extra public addresses.** `wrangler.jsonc` keeps `workers_dev` and `preview_urls` on, so the game also answers at a `workers.dev` address and at per-branch preview addresses. Turn both to `false` if only `fixwindow.acbalaga.dev` should serve it.
+- [x] **Extra public addresses.** Off, on Fred's call: `workers_dev` and `preview_urls` are `false`, so only `fixwindow.acbalaga.dev` serves the game.
 - [ ] **Home screen icon.** The manifest has only the SVG icon. iPhones and some Android launchers want PNG icons (180, 192 and 512 px) for the home screen. Optional.
 - [ ] **acbalaga.dev index.** The index site doesn't list Fix Window yet. That's your step once it's live.
 - [ ] **Repo visibility.** Stays private unless you choose to open it.

@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "budget": "node scripts/budget.mjs dist",
     "e2e": "playwright test",
-    "bots": "vitest run -c vitest.bots.config.ts --silent=false"
+    "bots": "vitest run -c vitest.bots.config.ts --silent=false",
+    "gate": "playwright test -c playwright.gate.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

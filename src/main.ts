@@ -2,7 +2,7 @@ import "./style.css";
 import { Sfx } from "./audio";
 import { dayNumber, manilaDate } from "./daily";
 import { drawCurve, OUTCOME_COLOR } from "./plot";
-import { rankFor } from "./rank";
+import { quipFor, rankFor } from "./rank";
 import { bayAt, COLORS, layout, Renderer, spoken, type Fx, type Layout } from "./render";
 import { hashSeed } from "./rng";
 import { SQUARE, shareText } from "./share";
@@ -383,6 +383,7 @@ function finish(): void {
   $("result-title").textContent = official ? `Shift #${day}` : "Practice shift";
   $("result-value").textContent = run.value.toLocaleString("en-US");
   $("result-rank").textContent = run.tripped ? `${rankFor(run.value)} · plant tripped at ${Math.round(run.seconds)} s` : rankFor(run.value);
+  $("result-quip").textContent = quipFor(run.value, run.tripped);
   $("r-uptime").textContent = `${run.uptime}%`;
   $("r-breakdowns").textContent = String(run.breakdowns);
   $("r-life").textContent = run.fixes.length ? `${run.lifeUsed}%` : "–";
