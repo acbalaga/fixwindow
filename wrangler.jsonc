@@ -1,0 +1,16 @@
+{
+  // Static-assets-only Worker: no script, Cloudflare serves the built game from dist/.
+  // Workers Builds runs `npm run build`, then `npx wrangler deploy`.
+  "name": "fixwindow",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  },
+  // The workers.dev address and per-branch preview URLs stay on for testing.
+  "workers_dev": true,
+  "preview_urls": true,
+  // The live address. On the first deploy Cloudflare attaches this subdomain of acbalaga.dev,
+  // which must already be a zone in the same Cloudflare account.
+  "routes": [{ "pattern": "fixwindow.acbalaga.dev", "custom_domain": true }],
+  "observability": { "enabled": false }
+}

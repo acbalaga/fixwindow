@@ -97,6 +97,7 @@ export interface Machine {
   escalated: boolean;
   repairing: boolean;
   repairLeft: number;
+  repairTotal: number;
   falseAlarmUntil: number;
   revealUntil: number;
   shockUntil: number;
@@ -207,6 +208,7 @@ export class Game {
         escalated: false,
         repairing: false,
         repairLeft: 0,
+        repairTotal: 1,
         falseAlarmUntil: 0,
         revealUntil: 0,
         shockUntil: 0,
@@ -408,6 +410,7 @@ export class Game {
     if (outcome !== "breakdown") this.parts += spec.parts;
     m.repairing = true;
     m.repairLeft = spec.down;
+    m.repairTotal = spec.down;
     if (outcome !== "breakdown") {
       const curveX = m.defect ? 0.45 + 0.55 * m.d : 0.45 * Math.min(1, m.age / Math.max(0.001, m.age + m.life));
       const remaining = m.defect ? (1 - m.d) * m.win : m.life + m.spec.window * this.phase.windowScale;

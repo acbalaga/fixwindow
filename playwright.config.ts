@@ -2,10 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 180_000, // a 60 s run plus slow software-rendered startup and screenshots in CI
+  timeout: 240_000, // the tutorial, a 90 s shift and screenshots, on a slow CI machine
   use: { baseURL: "http://localhost:4173" },
   webServer: { command: "npx vite preview --port 4173 --strictPort", port: 4173, reuseExistingServer: !process.env.CI },
-  projects: [
-    { name: "phone", use: { ...devices["Pixel 7"], launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } } },
-  ],
+  projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
 });
