@@ -414,10 +414,15 @@ h2.sub {
   font-variant-numeric: tabular-nums;
 }
 .result .rank {
-  margin: 0 0 12px;
+  margin: 0 0 4px;
   font-size: 19px;
   font-weight: 700;
   color: var(--amber);
+}
+.result .quip {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: var(--muted);
 }
 .numbers {
   display: flex;
