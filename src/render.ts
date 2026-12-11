@@ -2,7 +2,7 @@
  * 2D canvas renderer: a control-room view of the plant. Calm grey while healthy; colour only when
  * something is wrong. Every sign is motion or shape first; colour and sound only back it up.
  */
-import { LOUD_P, REVEAL_SECONDS as REVEAL, VISIBLE_P, trendLevel, type Game, type Kind, type Visible } from "./sim";
+import { LOUD_P, REVEAL_SECONDS as REVEAL, VISIBLE_P, physicalSign, trendLevel, type Game, type Kind, type Visible } from "./sim";
 
 export const COLORS = {
   bg: "#14171b",
@@ -299,6 +299,8 @@ export class Renderer {
     c.lineJoin = "round";
     this.drawMachine(kind, box.cx, box.cy, box.size, this.spin[i] ?? 0, v, now, i, k);
     c.restore();
+    const phys = physicalSign(m);
+    if (phys > 0) this.drawPhysical(kind, box.cx, box.cy, box.size, phys, fx.reducedMotion ? 0.35 : now, i);
 
     // Label row.
     const label = `${i + 1}  ${m.spec.label}`;
@@ -645,6 +647,108 @@ export class Renderer {
     }
   }
 
+  /**
+   * Signs a walkdown would catch but the sensors miss: a seal leak, a rattling guard, a hot spot on
+   * the tank, smoke from a vent. They start faint and grow with the fault.
+   */
+  private drawPhysical(kind: Kind, cx: number, cy: number, s: number, p: number, now: number, i: number): void {
+    const c = this.ctx;
+    c.save();
+    const drips = (x: number, y0: number, color: string) => {
+      const floor = cy + s * 0.46;
+      const n = 1 + Math.floor(p * 3);
+      c.fillStyle = color;
+      for (let k = 0; k < n; k++) {
+        const ph = (now * (0.7 + 1.3 * p) + k / n + i * 0.37) % 1;
+        const y = y0 + (floor - y0) * ph * ph;
+        c.globalAlpha = 0.9;
+        c.beginPath();
+        c.ellipse(x, y, 2.2, 3.2, 0, 0, TAU);
+        c.fill();
+      }
+      c.globalAlpha = 0.35 + 0.35 * p;
+      c.beginPath();
+      c.ellipse(x, floor + 2, s * (0.09 + 0.28 * p), 2.5 + 2.5 * p, 0, 0, TAU);
+      c.fill();
+    };
+    switch (kind) {
+      case "pump": {
+        // Seal leak under the volute.
+        drips(cx + s * 0.18, cy + s * 0.3, "#7fb0d0");
+        break;
+      }
+      case "gearbox": {
+        // Oil weeping from the bottom seam.
+        c.strokeStyle = "#b8873a";
+        c.globalAlpha = 0.5 + 0.4 * p;
+        c.lineWidth = 2;
+        line(c, cx + s * 0.05, cy + s * 0.31, cx + s * (0.05 + 0.25 * p), cy + s * 0.31);
+        c.globalAlpha = 1;
+        drips(cx + s * 0.12, cy + s * 0.31, "#b8873a");
+        break;
+      }
+      case "fan": {
+        // Loose guard: the ring rattles and clicks.
+        const r = s * 0.42;
+        const j = (1 + 3 * p) * Math.sin(now * 47 + i);
+        c.strokeStyle = "#c7ccd2";
+        c.lineWidth = 1.5;
+        c.globalAlpha = 0.45 + 0.4 * p;
+        c.beginPath();
+        c.arc(cx + j, cy - j * 0.4, r + 4, 0, TAU);
+        c.stroke();
+        if (Math.sin(now * 9 + i) > 0.3 - 0.6 * p) {
+          c.globalAlpha = 0.6 + 0.4 * p;
+          for (const side of [-1, 1]) {
+            for (let k = 0; k < 2; k++) {
+              c.beginPath();
+              c.arc(cx + side * (r + 6), cy - r * 0.6, 4 + k * 4, side < 0 ? Math.PI * 0.75 : -Math.PI * 0.25, side < 0 ? Math.PI * 1.25 : Math.PI * 0.25);
+              c.stroke();
+            }
+          }
+        }
+        break;
+      }
+      case "transformer": {
+        // Hot spot on the tank wall: paint darkening and a slow glow.
+        const w = s * 0.9;
+        const h = s * 0.58;
+        const top = cy - h / 2 + s * 0.08;
+        const gx = cx - w * 0.22;
+        const gy = top + h * 0.6;
+        const g = c.createRadialGradient(gx, gy, 1, gx, gy, s * (0.12 + 0.18 * p));
+        g.addColorStop(0, `rgba(242, 140, 58, ${0.25 + 0.45 * p * (0.75 + 0.25 * Math.sin(now * 3 + i))})`);
+        g.addColorStop(1, "rgba(242, 140, 58, 0)");
+        c.fillStyle = g;
+        c.fillRect(cx - w / 2, top, w, h);
+        break;
+      }
+      case "inverter": {
+        // Smoke curling from the top vent and a scorch mark beside it.
+        const w = s * 0.72;
+        const h = s * 0.86;
+        const vx = cx + w * 0.22;
+        const vy = cy - h / 2;
+        c.fillStyle = "#5a4636";
+        c.globalAlpha = 0.4 + 0.5 * p;
+        c.beginPath();
+        c.ellipse(vx, vy + 6, 5 + 5 * p, 3 + 2 * p, 0, 0, TAU);
+        c.fill();
+        c.fillStyle = "#9aa3ad";
+        const n = 2 + Math.floor(p * 2);
+        for (let k = 0; k < n; k++) {
+          const ph = (now * 0.6 + k / n + i * 0.21) % 1;
+          c.globalAlpha = (1 - ph) * (0.25 + 0.4 * p);
+          c.beginPath();
+          c.arc(vx + Math.sin(ph * 6 + k) * 4, vy - ph * s * 0.26, 2.5 + ph * 5, 0, TAU);
+          c.fill();
+        }
+        break;
+      }
+    }
+    c.restore();
+  }
+
   /** Scan result over the trend: the sensor picture, then a plain verdict. */
   private drawScan(game: Game, T: Rect, i: number, now: number): void {
     const c = this.ctx;
@@ -711,7 +815,7 @@ export class Renderer {
     const c = this.ctx;
     const m = game.machines[i]!;
     c.save();
-    c.fillStyle = "rgba(23, 26, 30, 0.92)";
+    c.fillStyle = "rgba(23, 26, 30, 0.97)";
     roundRect(c, T.x, T.y, T.w, T.h, 7);
     c.fill();
     c.textAlign = "left";
@@ -839,20 +943,26 @@ export class Renderer {
       const age = now - p.born;
       const rise = 1 - (1 - clamp(age / 1.4, 0, 1)) ** 3;
       const pop = fx.reducedMotion ? 1 : age < 0.15 ? 0.6 + (age / 0.15) * 0.55 : age < 0.3 ? 1.15 - ((age - 0.15) / 0.15) * 0.15 : 1;
+      const box = machineBox(r);
       c.save();
       c.globalAlpha = clamp((1.4 - age) / 0.4, 0, 1);
-      const T = trendRect(r);
-      c.translate(T.x + T.w / 2, T.y + T.h / 2 - (fx.reducedMotion ? 0 : rise * 26));
+      c.translate(box.cx, box.cy - (fx.reducedMotion ? 0 : rise * 18));
       c.scale(pop, pop);
-      c.font = `700 ${clamp(r.h * 0.2, 15, 19)}px "IBM Plex Sans", system-ui, sans-serif`;
+      const size = clamp(r.h * 0.13, 14, 17);
+      c.font = `700 ${size}px "IBM Plex Sans", system-ui, sans-serif`;
+      const tw = c.measureText(p.text).width;
+      // A solid pill, so the label reads over the drawing.
+      c.fillStyle = "rgba(20, 23, 27, 0.92)";
+      roundRect(c, -tw / 2 - 10, -size / 2 - 7, tw + 20, size + 14, (size + 14) / 2);
+      c.fill();
+      c.strokeStyle = p.color;
+      c.lineWidth = 1.5;
+      roundRect(c, -tw / 2 - 10, -size / 2 - 7, tw + 20, size + 14, (size + 14) / 2);
+      c.stroke();
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.lineWidth = 5;
-      c.lineJoin = "round";
-      c.strokeStyle = COLORS.bg;
-      c.strokeText(p.text, 0, 0);
       c.fillStyle = p.color;
-      c.fillText(p.text, 0, 0);
+      c.fillText(p.text, 0, 1);
       c.restore();
     }
     void game;

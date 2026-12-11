@@ -58,7 +58,21 @@ const STEPS: Step[] = [
     allow: { bay: 2, type: "fix" },
     until: (e) => e.type === "fix",
   },
-  { text: "Early catch: the cheapest fix of all. Watch the lines, scan the ones that creep, and fix them before the warning.", point: null, allow: null, after: 3 },
+  { text: "Early catch: the cheapest fix of all.", point: null, allow: null, after: 2.5 },
+  {
+    text: "The pump reads flat, but look under it: it's dripping. Some faults show on the machine before the sensors catch them. Press and hold the pump to scan it.",
+    point: 0,
+    allow: { bay: 0, type: "inspect" },
+    enter: (g) => g.setDefect(0, 0.32, 0.36, "physical"),
+    until: (e) => e.type === "inspect",
+  },
+  {
+    text: "The scan confirms the leak. Tap the pump to fix it.",
+    point: 0,
+    allow: { bay: 0, type: "fix" },
+    until: (e) => e.type === "fix",
+  },
+  { text: "Early catch again. Watch the lines and the machines, scan what looks off, and fix it before the warning.", point: null, allow: null, after: 3 },
 ];
 
 export class Tutorial {

@@ -37,6 +37,22 @@ export const TREND_BASE = 0.14;
 export const TREND_GAIN = 0.76;
 export const TREND_NOISE = 0.06;
 /** The reading a fault of progress d produces, before sensor noise. 0..1. */
+/** Share of faults the sensors miss early: they show on the machine itself (a leak, sparks, smoke,
+ *  a wobble) and only reach the reading late. */
+export const PHYSICAL_SHARE = 0.35;
+/** Fault progress where a physical sign starts to show on the machine. */
+export const PHYSICAL_FROM = 0.15;
+/** Fault progress where a physical fault finally reaches the reading. */
+export const PHYSICAL_SENSED = 0.55;
+
+export type FaultMode = "sensor" | "physical";
+
+/** How strongly a fault shows on the machine itself, 0..1. Sensor faults show nothing early. */
+export function physicalSign(m: { defect: boolean; broken: boolean; repairing: boolean; d: number; mode: FaultMode }): number {
+  if (!m.defect || m.broken || m.repairing || m.mode !== "physical") return 0;
+  return Math.max(0, Math.min(1, (m.d - PHYSICAL_FROM) / (1 - PHYSICAL_FROM)));
+}
+
 export function trendLevel(d: number): number {
   return TREND_BASE + TREND_GAIN * Math.pow(d, 1.3);
 }
@@ -113,6 +129,8 @@ export interface Machine {
   repairTotal: number;
   falseAlarmUntil: number;
   revealUntil: number;
+  /** Whether this fault shows in the reading early or only on the machine. */
+  mode: FaultMode;
   /** What the last scan found, shown while the result is up. */
   finding: "fault" | "healthy" | "glitch";
   shockUntil: number;
@@ -232,6 +250,7 @@ export class Game {
         falseAlarmUntil: 0,
         revealUntil: 0,
         finding: "healthy",
+        mode: "sensor",
         shockUntil: 0,
         age: 0,
         hold: null,
@@ -349,6 +368,7 @@ export class Game {
           } else {
             m.defect = true;
             m.d = 0;
+            m.mode = m.rng() < PHYSICAL_SHARE ? "physical" : "sensor";
             m.win = m.spec.window * phase.windowScale;
             m.falseAlarmUntil = 0;
           }
@@ -412,6 +432,7 @@ export class Game {
       }
       const used = Math.min(budget, job.left);
       job.left -= used;
+      if (job.type === "fix") this.machines[job.bay]!.repairLeft = job.left;
       budget -= used;
       if (job.left <= 1e-9) this.finish(job, events);
     }
@@ -496,7 +517,8 @@ export class Game {
     const tick = this.steps / TREND_EVERY_STEPS;
     for (let i = 0; i < this.bays; i++) {
       const m = this.machines[i]!;
-      const level = m.repairing || m.broken ? 0 : (m.defect ? trendLevel(m.d) : TREND_BASE) + noise(this.noiseSeed, i, tick);
+      const sensed = !m.defect ? -1 : m.mode === "sensor" ? m.d : m.d < PHYSICAL_SENSED ? -1 : (m.d - PHYSICAL_SENSED) / (1 - PHYSICAL_SENSED);
+      const level = m.repairing || m.broken ? 0 : (sensed >= 0 ? trendLevel(sensed) : TREND_BASE) + noise(this.noiseSeed, i, tick);
       m.trend.push(Math.min(1, Math.max(0, level)));
       if (m.trend.length > TREND_SAMPLES) m.trend.shift();
     }
@@ -515,9 +537,10 @@ export class Game {
   // ---- tutorial controls ----
 
   /** Start a defect on a bay at progress d, optionally holding it there. */
-  setDefect(bay: number, d: number, hold: number | null = null): void {
+  setDefect(bay: number, d: number, hold: number | null = null, mode: FaultMode = "sensor"): void {
     const m = this.machines[bay]!;
     m.defect = true;
+    m.mode = mode;
     m.d = d;
     m.win = m.spec.window;
     m.hold = hold;

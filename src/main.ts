@@ -263,6 +263,8 @@ window.addEventListener("keydown", (e) => {
 
 // ---- events: sound, popups, screen reader ----
 function popup(bay: number, text: string, color: string): void {
+  // One label per bay: a new one replaces the old, so they never pile up.
+  fx.popups = fx.popups.filter((p) => p.bay !== bay);
   fx.popups.push({ bay, text, color, born: performance.now() / 1000 });
 }
 function say(text: string): void {
@@ -273,8 +275,8 @@ function handle(ev: GameEvent, now: number): void {
   switch (ev.type) {
     case "fix": {
       const label = OUTCOMES[ev.outcome].label;
+      // After a breakdown the repair panel already says so.
       if (ev.outcome !== "breakdown") popup(ev.bay, label, OUTCOME_COLOR[ev.outcome]);
-      else popup(ev.bay, "Repairing", COLORS.amber);
       sfx.outcome(ev.outcome);
       if (ev.outcome === "good" || ev.outcome === "early") navigator.vibrate?.(12);
       say(`${game.machines[ev.bay]!.spec.label}: ${label}`);
@@ -282,7 +284,7 @@ function handle(ev: GameEvent, now: number): void {
     }
     case "inspect": {
       const word = ev.finding === "fault" ? "Fault found" : ev.finding === "glitch" ? "Sensor glitch" : "Healthy";
-      popup(ev.bay, word, ev.finding === "fault" ? COLORS.scan : COLORS.too);
+      // The verdict shows on the scan panel itself.
       say(`${game.machines[ev.bay]!.spec.label} scan: ${word}`);
       break;
     }

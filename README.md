@@ -14,6 +14,7 @@ It is built on the P-F curve from reliability-centred maintenance: P is the poin
 - Each bay shows a live condition-monitoring reading (vibration, oil temperature, gas in oil or ripple) for the last six seconds, with an amber warning line and a red alarm line. A healthy machine reads flat along the bottom.
 - A fault builds gradually: the reading starts to creep up (only the trend and a scan show it), crosses the amber line (WARNING), crosses the red line (CRITICAL, the machine shakes), then the machine breaks down. The drawing's motion, the panel tint and the lamp's blink rate grow with it. From first creep to breakdown takes 7 to 14 seconds, about a quarter less after the 60 s mark.
 - A false alarm shows WARNING while the reading stays flat. A scan confirms it as a sensor glitch.
+- About a third of faults are ones the sensors miss at first: a seal or oil leak, a rattling fan guard, a hot spot on the transformer tank, smoke from an inverter vent. These show on the machine drawing from early on while the reading stays flat, and only reach the reading late. A scan confirms them.
 - Where you fix it on the curve decides the result:
   - **Too early** (no fault yet): 60 in parts, 1.5 s down, and a 15% chance the work itself starts a new fault.
   - **Early catch** (found by a scan): 40 in parts, 1.5 s down.

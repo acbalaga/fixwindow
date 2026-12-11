@@ -52,9 +52,10 @@ describe("tuning targets", () => {
   it("fixing only after breakdowns lands in the bottom rank", () => {
     expect(rankFor(m.failureOnly)).toBe("Run to failure");
   });
-  it("blind scanning helps a little", () => {
-    expect(m.inspector).toBeGreaterThan(m.waiter);
+  it("blind scanning lands near waiting for warnings, so reading the clues is what pays", () => {
+    expect(m.inspector).toBeGreaterThan(m.waiter * 0.9);
     expect(m.inspector).toBeLessThan(m.waiter * 1.15);
+    expect(m.inspector).toBeLessThan(m.monitor);
   });
   it("watching the trend lines scores best, by a clear margin", () => {
     expect(m.monitor).toBeGreaterThan(m.waiter * 1.08);

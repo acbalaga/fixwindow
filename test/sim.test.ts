@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Game, LOUD_P, OUTCOMES, REVEAL_SECONDS, SHIFT_SECONDS, STEP, TREND_BASE, trendLevel, type GameEvent } from "../src/sim";
+import { Game, LOUD_P, OUTCOMES, REVEAL_SECONDS, SHIFT_SECONDS, STEP, TREND_BASE, physicalSign, trendLevel, type GameEvent } from "../src/sim";
 
 /** Step until a predicate holds or seconds run out, collecting events. */
 function run(g: Game, seconds: number, until?: (ev: GameEvent[]) => boolean): GameEvent[] {
@@ -189,6 +189,30 @@ describe("condition-monitoring trend", () => {
     g.tap(0);
     for (let k = 0; k < 60; k++) g.step();
     expect(g.machines[0]!.trend.at(-1)).toBe(0);
+  });
+  it("misses a physical fault early, while the machine itself shows it", () => {
+    const g = new Game(5, { scripted: true, falseAlarms: false, inducedDefects: false });
+    g.setDefect(0, 0.35, 0.35, "physical");
+    for (let k = 0; k < 120; k++) g.step();
+    const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(Math.abs(avg(g.machines[0]!.trend.slice(-10)) - TREND_BASE)).toBeLessThan(0.03);
+    expect(physicalSign(g.machines[0]!)).toBeGreaterThan(0.2);
+    expect(g.visible(0)).toBe("healthy");
+    g.setHold(0, 0.95);
+    g.machines[0]!.d = 0.95;
+    for (let k = 0; k < 60; k++) g.step();
+    expect(avg(g.machines[0]!.trend.slice(-5))).toBeGreaterThan(trendLevel(0.5));
+  });
+  it("counts down the repair so the bar can fill", () => {
+    const g = new Game(5, { scripted: true, falseAlarms: false, inducedDefects: false });
+    g.setDefect(2, 0.6, 0.6);
+    g.tap(2);
+    for (let k = 0; k < 20; k++) g.step();
+    const m = g.machines[2]!;
+    expect(m.repairing).toBe(true);
+    const before = m.repairLeft;
+    for (let k = 0; k < 30; k++) g.step();
+    expect(m.repairLeft).toBeLessThan(before - 0.4);
   });
   it("is the same for the same seed", () => {
     const a = new Game(9);

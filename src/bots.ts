@@ -2,7 +2,7 @@
  * Scripted players for tuning. They see only what a person sees (game.visible, the queue,
  * the technician's target), never the hidden wear, and decide a few times a second.
  */
-import { Game, STEP, TREND_BASE, trendLevel, type RunSummary, type Visible } from "./sim";
+import { Game, STEP, TREND_BASE, trendLevel, type RunSummary, type Visible, physicalSign } from "./sim";
 
 export type Bot = (game: Game, memory: Map<string, number>) => void;
 
@@ -91,7 +91,14 @@ export const monitor: Bot = (g, mem) => {
   const faint = showing(g, "faint")[0];
   if (faint !== undefined) return void g.tap(faint);
   for (const c of showing(g, "clear")) {
-    if (recent(g, c) > trendLevel(0.3)) return void g.tap(c);
+    if (recent(g, c) > trendLevel(0.3) || physicalSign(g.machines[c]!) > 0) return void g.tap(c);
+  }
+  // A leak, sparks, smoke or a wobble on a machine that reads fine: scan it, then fix.
+  for (let i = 0; i < g.bays; i++) {
+    if (g.visible(i) !== "healthy" || physicalSign(g.machines[i]!) < 0.12) continue;
+    if (g.t - (mem.get(`seen${i}`) ?? -99) < 3) continue;
+    mem.set(`seen${i}`, g.t);
+    return void g.inspect(i);
   }
   // Highest creeping trend among machines that look healthy.
   let pick = -1;
