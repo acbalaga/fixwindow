@@ -308,13 +308,6 @@ h2.sub {
 .spark .down {
   stroke: #59616a;
 }
-.note {
-  margin: 0 0 16px;
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: left;
-  color: var(--muted);
-}
 .played {
   margin: 0 0 14px;
   font-size: 14px;
