@@ -74,12 +74,16 @@ let shownVisible: Visible[] = [];
 let lastBeep = 0;
 let bannersShown = 0;
 
+// One-thumb rule: every control sits in the bottom 60% of a portrait screen.
+function zoneTop(): number {
+  return Math.round(window.innerHeight * 0.4);
+}
 function topInset(): number {
-  if (!$("coach").hidden) return $("coach").offsetHeight + 10;
-  if (!$("hud").hidden) return $("hud").offsetHeight + 2;
-  return 24;
+  if (!$("coach").hidden || !$("hud").hidden) return zoneTop() + 52 + 4;
+  return zoneTop();
 }
 function relayout(): void {
+  document.documentElement.style.setProperty("--zone", `${zoneTop()}px`);
   renderer.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
   lay = layout(window.innerWidth, window.innerHeight, game.bays, topInset(), 16);
 }
