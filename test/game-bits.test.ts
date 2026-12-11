@@ -26,9 +26,9 @@ describe("share line", () => {
     expect(shareText(12, run)).toBe("Fix Window #12 · 3,140 · Planner\n🟩🟦⬜🟨🟥\nUptime 93% · 1 breakdown");
   });
   it("adds the link and a trip note", () => {
-    const text = shareText(3, { ...run, tripped: true, breakdowns: 3 }, "https://fixwindow.acbalaga.dev/");
+    const text = shareText(3, { ...run, tripped: true, breakdowns: 3 }, "https://fix.acbalaga.dev/");
     expect(text).toContain("3 breakdowns · plant tripped");
-    expect(text.endsWith("https://fixwindow.acbalaga.dev/")).toBe(true);
+    expect(text.endsWith("https://fix.acbalaga.dev/")).toBe(true);
   });
 });
 
