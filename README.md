@@ -81,7 +81,7 @@ Left for you after deploy:
 
 ## Fonts
 
-IBM Plex Sans (Copyright 2019 IBM Corp.) and IBM Plex Mono (Copyright 2017 IBM Corp.),, under the SIL Open Font License 1.1, which allows use, bundling and changes, free of charge. The license files ship next to them in `public/fonts/`. They were cut down to Latin characters to keep them small; under the OFL a cut copy is a modified version, so it must stay under the OFL and the license files must stay with it.
+IBM Plex Sans (Copyright 2019 IBM Corp.) and IBM Plex Mono (Copyright 2017 IBM Corp.), under the SIL Open Font License 1.1, which allows use, bundling and changes, free of charge. The license files ship next to them in `public/fonts/`. They were cut down to Latin characters to keep them small; under the OFL a cut copy is a modified version, so it must stay under the OFL and the license files must stay with it.
 
 ## Privacy
 
