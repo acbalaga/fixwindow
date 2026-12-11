@@ -12,7 +12,7 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 - [x] **Saved data:** only `localStorage` on the player's phone (today's score, mute, guide seen). A broken or edited record is ignored instead of breaking the menu.
 - [x] **Privacy:** no analytics, cookies, accounts or outside requests. Cloudflare logs (`observability`) are off.
 - [x] **Fonts:** Sofia Sans in three widths (regular, Semi Condensed, Extra Condensed), SIL Open Font License 1.1, self-hosted, licence file in `public/fonts/`, credited in the README.
-- [x] **Size:** 339 KB total with the home screen icons, 17.1 KB of gzipped script (budget 500 KB and 60 KB, checked in CI).
+- [x] **Size:** 356 KB total with the home screen icons, 17.2 KB of gzipped script (budget 500 KB and 60 KB, checked in CI).
 - [x] **Links in the page:** every file the page asks for exists in the build. The only outside link is the footer link to acbalaga.dev.
 - [x] **Contrast:** body and secondary text 6.3:1 or better, the red alarm text 4.6:1, the button text 8.9:1.
 - [x] **Accessibility basics:** keyboard play (1 to 5, Shift + 1 to 5, P or Esc), visible focus ring, a spoken status line for screen readers, reduced-motion setting respected by the game and the panels.
