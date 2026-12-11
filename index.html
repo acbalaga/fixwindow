@@ -7,10 +7,10 @@
     <meta name="description" content="Fix Window: a one-thumb game. Keep five machines running by fixing each one after it warns you and before it breaks." />
     <title>Fix Window</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Fix Window" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" href="/fonts/sofia-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/sofia-sans-extra-condensed-latin-800.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/sofia-sans-semi-condensed-latin-700.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Fix Window" />
     <meta property="og:description" content="Fix each machine after it warns you and before it breaks. A daily 90-second one-thumb game." />
@@ -23,9 +23,12 @@
   </head>
   <body>
     <header id="hud" class="hud" hidden>
+      <div class="board">
       <div class="stat clock"><small>Shift</small><span id="clock">90</span></div>
       <div class="stat"><small>Value</small><span id="value">0</span></div>
       <div class="stat"><small>Uptime</small><span id="uptime">100%</span></div>
+      </div>
+      <div class="tools">
       <button id="pause" class="icon-btn" type="button" aria-label="Pause">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
       </button>
@@ -33,11 +36,12 @@
         <svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" /></svg>
         <svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9.5l5 5M22 9.5l-5 5" fill="none" /></svg>
       </button>
+      </div>
     </header>
 
     <div id="coach" class="coach" hidden>
       <p id="coach-text" aria-live="polite"></p>
-      <button id="coach-skip" class="link-btn" type="button">Skip</button>
+      <div class="tools"><button id="coach-skip" class="link-btn" type="button">Skip tutorial</button></div>
     </div>
 
     <canvas id="plant" aria-label="Plant floor with five machines. Tap a machine to fix it, press and hold to inspect it. Keys 1 to 5 fix, Shift with 1 to 5 inspects."></canvas>
@@ -66,7 +70,7 @@
       <p class="foot">A fun build by <a href="https://acbalaga.dev">acbalaga.dev</a></p>
     </section>
 
-    <section id="paused" class="panel" hidden>
+    <section id="paused" class="panel low" hidden>
       <h2>Paused</h2>
       <p class="played" id="paused-note"></p>
       <div class="actions stack">
@@ -75,7 +79,7 @@
       </div>
     </section>
 
-    <section id="ready" class="panel" hidden>
+    <section id="ready" class="panel low" hidden>
       <h2>You're ready</h2>
       <p class="tag" id="ready-note">The machines wear faster every 30 seconds.</p>
       <div class="actions">

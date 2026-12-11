@@ -92,17 +92,37 @@ a {
   -webkit-touch-callout: none;
 }
 
+/* One-thumb layout: everything you can press sits at or below --zone, 40% down the screen.
+   main.ts sets --zone from the real viewport height so CSS and the canvas agree. */
 .hud {
   position: fixed;
   z-index: 2;
   top: 0;
   left: 0;
   right: 0;
+  height: calc(var(--zone, 40vh) + 52px);
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) 10px 0;
+  background: linear-gradient(var(--bg) 85%, transparent);
+  pointer-events: none;
+}
+.board {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
-  background: linear-gradient(var(--bg) 70%, transparent);
+  text-align: center;
+}
+.tools {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tools button {
+  pointer-events: auto;
 }
 .stat {
   flex: 1;
@@ -119,7 +139,7 @@ a {
 .stat span {
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 22px;
+  font-size: 30px;
   font-variant-numeric: tabular-nums;
 }
 .clock.low span {
@@ -159,19 +179,21 @@ a {
   top: 0;
   left: 0;
   right: 0;
+  height: calc(var(--zone, 40vh) + 52px);
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) 14px 0;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
-  min-height: 64px;
 }
 .coach p {
   flex: 1;
+  display: flex;
+  align-items: center;
   margin: 0;
-  font-size: 17px;
-  line-height: 1.35;
+  font-size: 18px;
+  line-height: 1.4;
 }
 .link-btn {
   background: none;
@@ -201,6 +223,10 @@ a {
 .panel > * {
   max-width: 420px;
   width: 100%;
+}
+/* Short panels sit low so their buttons stay under the thumb. */
+.panel.low > :first-child {
+  margin-top: auto;
 }
 h1,
 h2 {

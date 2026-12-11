@@ -11,3 +11,6 @@
 
 /fonts/*
   Cache-Control: public, max-age=2592000
+
+/icons/*
+  Cache-Control: public, max-age=2592000

@@ -12,11 +12,11 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 - [x] **Saved data:** only `localStorage` on the player's phone (today's score, mute, guide seen). A broken or edited record is ignored instead of breaking the menu.
 - [x] **Privacy:** no analytics, cookies, accounts or outside requests. Cloudflare logs (`observability`) are off.
 - [x] **Fonts:** Sofia Sans in three widths (regular, Semi Condensed, Extra Condensed), SIL Open Font License 1.1, self-hosted, licence file in `public/fonts/`, credited in the README.
-- [x] **Size:** 173 KB total, 16.7 KB of gzipped script (budget 500 KB and 60 KB, checked in CI).
+- [x] **Size:** 356 KB total with the home screen icons, 17.2 KB of gzipped script (budget 500 KB and 60 KB, checked in CI).
 - [x] **Links in the page:** every file the page asks for exists in the build. The only outside link is the footer link to acbalaga.dev.
 - [x] **Contrast:** body and secondary text 6.3:1 or better, the red alarm text 4.6:1, the button text 8.9:1.
 - [x] **Accessibility basics:** keyboard play (1 to 5, Shift + 1 to 5, P or Esc), visible focus ring, a spoken status line for screen readers, reduced-motion setting respected by the game and the panels.
-- [x] **Tests:** 30 unit tests and a full shift in a phone-sized browser at two screen sizes, green in CI.
+- [x] **Tests:** 40 unit tests and a full shift in a phone-sized browser at two screen sizes, green in CI.
 - [x] **Repo:** `acbalaga/fixwindow` is private.
 
 ## Not checked from here
@@ -28,6 +28,6 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 ## Decisions for Fred before going public
 
 - [x] **Extra public addresses.** Off, on Fred's call: `workers_dev` and `preview_urls` are `false`, so only `fixwindow.acbalaga.dev` serves the game.
-- [ ] **Home screen icon.** The manifest has only the SVG icon. iPhones and some Android launchers want PNG icons (180, 192 and 512 px) for the home screen. Optional.
+- [x] **Home screen icon.** PNG icons at 180 (iPhone), 192 and 512 px, plus maskable 192 and 512 for Android, linked in the head and manifest.
 - [ ] **acbalaga.dev index.** The index site doesn't list Fix Window yet. That's your step once it's live.
 - [ ] **Repo visibility.** Stays private unless you choose to open it.

@@ -35,10 +35,11 @@ export interface Layout {
 }
 
 export function layout(width: number, height: number, n: number, top: number, bottom: number): Layout {
-  const gap = 8;
   const railW = 44;
   const avail = height - top - bottom;
-  const h = Math.max(56, (avail - gap * (n - 1)) / n);
+  // Small phones keep all five bays on screen: tighter gaps, and bays no shorter than a 44 px tap target.
+  const gap = avail < 330 ? 5 : 8;
+  const h = Math.max(44, (avail - gap * (n - 1)) / n);
   const x = railW + 6;
   const w = width - x - 10;
   const bays: Rect[] = [];
@@ -398,17 +399,24 @@ export class Renderer {
 
     const x0 = T.x + 6;
     const x1 = T.x + T.w - 8;
-    const y0 = T.y + 18;
-    const y1 = T.y + T.h - 6;
+    // A short panel gives the plot its full height; the reading's name sits over the empty top.
+    const short = T.h < 40;
+    const y0 = short ? T.y + 4 : T.y + 18;
+    const y1 = short ? T.y + T.h - 4 : T.y + T.h - 6;
     const yOf = (val: number) => y1 - (Math.min(val, 0.95) / 0.95) * (y1 - y0);
     const warnY = yOf(trendLevel(VISIBLE_P));
     const alarmY = yOf(trendLevel(LOUD_P));
     c.lineWidth = 1;
     c.setLineDash([3, 4]);
+    // In a short panel the limit lines start after the reading's name so they don't strike it out.
+    c.font = `400 10px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
+    // On the smallest phones the panel is too short for the name; the line and lamp still carry it.
+    const tiny = T.h < 24;
+    const lx0 = short && !tiny ? T.x + 12 + c.measureText(m.spec.reads.toUpperCase()).width : x0;
     c.strokeStyle = "rgba(242, 163, 58, 0.4)";
-    line(c, x0, warnY, x1, warnY);
+    line(c, lx0, warnY, x1, warnY);
     c.strokeStyle = "rgba(239, 83, 80, 0.45)";
-    line(c, x0, alarmY, x1, alarmY);
+    line(c, lx0, alarmY, x1, alarmY);
     c.setLineDash([]);
 
     const t = m.trend;
@@ -449,7 +457,7 @@ export class Renderer {
     c.fillStyle = COLORS.inkDim;
     c.textAlign = "left";
     c.textBaseline = "top";
-    c.fillText(m.spec.reads.toUpperCase(), T.x + 6, T.y + 5);
+    if (!tiny) c.fillText(m.spec.reads.toUpperCase(), T.x + 6, T.y + 5);
     void now;
     c.restore();
   }
@@ -771,8 +779,10 @@ export class Renderer {
     const fault = m.finding === "fault";
     const severity = fault ? (m.broken ? 1 : 0.3 + m.d * 0.7) : 0;
     const thermal = m.spec.kind === "transformer" || m.spec.kind === "inverter";
-    const py0 = y0 + 18;
-    const ph = h - 36;
+    // A short panel puts the title and verdict on one line and keeps the plot below it.
+    const compact = h < 40;
+    const py0 = compact ? y0 + 15 : y0 + 18;
+    const ph = compact ? h - 18 : h - 36;
     if (thermal) {
       const g = c.createRadialGradient(x0 + w * 0.7, py0 + ph / 2, 1, x0 + w * 0.7, py0 + ph / 2, ph * (0.4 + severity * 0.7));
       g.addColorStop(0, fault ? `rgba(242, 163, 58, ${0.4 + severity * 0.5})` : "rgba(108, 182, 255, 0.18)");
@@ -798,12 +808,17 @@ export class Renderer {
     c.fillStyle = COLORS.scan;
     c.textAlign = "left";
     c.textBaseline = "top";
-    c.fillText(thermal ? "THERMAL SCAN" : "VIBRATION SCAN", x0 + 6, y0 + 5);
+    if (h >= 24) c.fillText(compact ? (thermal ? "HEAT SCAN" : "SCAN") : thermal ? "THERMAL SCAN" : "VIBRATION SCAN", x0 + 6, compact ? y0 + 3 : y0 + 5);
     const verdict = fault ? "FAULT FOUND" : m.finding === "glitch" ? "SENSOR GLITCH" : "NO FAULT";
     c.font = `700 12px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
     c.fillStyle = fault ? COLORS.amber : COLORS.scan;
-    c.textBaseline = "bottom";
-    c.fillText(verdict, x0 + 6, y0 + h - 4);
+    if (compact) {
+      c.textAlign = "right";
+      c.fillText(verdict, x0 + w - 6, y0 + 2);
+    } else {
+      c.textBaseline = "bottom";
+      c.fillText(verdict, x0 + 6, y0 + h - 4);
+    }
     // Time left on the result.
     c.fillStyle = "rgba(108, 182, 255, 0.5)";
     c.fillRect(x0, y0 + h - 2, w * clamp(left / REVEAL, 0, 1), 2);
@@ -829,11 +844,32 @@ export class Renderer {
     }
     const total = m.repairTotal;
     const p = clamp(1 - m.repairLeft / Math.max(0.001, total), 0, 1);
+    if (T.h < 24) {
+      // Smallest phones: one line, the bar and the time left.
+      const back = `${Math.max(0, m.repairLeft).toFixed(1)} s`;
+      c.font = `700 12px "Sofia Sans", system-ui, sans-serif`;
+      const tw = c.measureText(back).width;
+      const bw = T.w - tw - 22;
+      const by = T.y + T.h / 2 - 4;
+      c.fillStyle = COLORS.bayLine;
+      roundRect(c, T.x + 8, by, bw, 8, 4);
+      c.fill();
+      c.fillStyle = COLORS.amber;
+      roundRect(c, T.x + 8, by, Math.max(8, bw * p), 8, 4);
+      c.fill();
+      c.fillStyle = COLORS.text;
+      c.textAlign = "right";
+      c.textBaseline = "middle";
+      c.fillText(back, T.x + T.w - 6, T.y + T.h / 2);
+      c.restore();
+      return;
+    }
     c.fillStyle = COLORS.amber;
     c.fillText(total >= 4.9 ? "REBUILD AFTER BREAKDOWN" : "REPAIRING", T.x + 6, T.y + 5);
+    const compact = T.h < 40;
     const bx = T.x + 8;
     const bw = T.w - 16;
-    const by = T.y + T.h / 2 - 4;
+    const by = compact ? T.y + T.h - 13 : T.y + T.h / 2 - 4;
     c.fillStyle = COLORS.bayLine;
     roundRect(c, bx, by, bw, 9, 4.5);
     c.fill();
@@ -842,8 +878,14 @@ export class Renderer {
     c.fill();
     c.font = `700 12px "Sofia Sans", system-ui, sans-serif`;
     c.fillStyle = COLORS.text;
-    c.textBaseline = "bottom";
-    c.fillText(`Back in ${Math.max(0, m.repairLeft).toFixed(1)} s`, T.x + 6, T.y + T.h - 4);
+    const back = `Back in ${Math.max(0, m.repairLeft).toFixed(1)} s`;
+    if (compact) {
+      c.textAlign = "right";
+      c.fillText(back, T.x + T.w - 6, T.y + 3);
+    } else {
+      c.textBaseline = "bottom";
+      c.fillText(back, T.x + 6, T.y + T.h - 4);
+    }
     c.restore();
   }
 
@@ -1015,7 +1057,10 @@ function machineBox(r: Rect): { cx: number; cy: number; size: number } {
 
 /** The trend panel on the right half of a bay. */
 export function trendRect(r: Rect): Rect {
-  return { x: r.x + r.w * 0.47, y: r.y + 30, w: r.w * 0.53 - 12, h: r.h - 40 };
+  // Short bays (small phones, where the plant only gets the bottom 60%) tuck the panel closer.
+  const top = r.h < 76 ? 24 : 30;
+  const bottom = r.h < 76 ? 6 : 10;
+  return { x: r.x + r.w * 0.47, y: r.y + top, w: r.w * 0.53 - 12, h: r.h - top - bottom };
 }
 
 
