@@ -84,7 +84,7 @@ Left for you after deploy:
 
 ## Fonts
 
-IBM Plex Sans (Copyright 2019 IBM Corp.) and IBM Plex Mono (Copyright 2017 IBM Corp.), under the SIL Open Font License 1.1, which allows use, bundling and changes, free of charge. The license files ship next to them in `public/fonts/`. They were cut down to Latin characters to keep them small; under the OFL a cut copy is a modified version, so it must stay under the OFL and the license files must stay with it.
+B612 and B612 Mono (Copyright 2012 The B612 Project Authors), the typeface Airbus commissioned for cockpit displays, and Big Shoulders Stencil (Copyright 2019 The Big Shoulders Project Authors) for the title and score. All three are under the SIL Open Font License 1.1, which allows use, bundling and changes, free of charge. The license files ship next to them in `public/fonts/`. They were cut down to Latin characters, and the stencil face was fixed at one weight, to keep them small; under the OFL a cut copy is a modified version, so it must stay under the OFL and the license files must stay with it.
 
 ## Privacy
 

@@ -47,7 +47,9 @@ function loadDaily(): DailyRecord | null {
   const raw = store.get(KEY.day);
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as DailyRecord;
+    const rec = JSON.parse(raw) as DailyRecord;
+    // A record from an older build, or one edited by hand, must not break the menu.
+    return typeof rec?.final === "boolean" && Number.isFinite(rec.run?.value) ? rec : null;
   } catch {
     return null;
   }
@@ -100,7 +102,7 @@ function show(panel: "menu" | "paused" | "ready" | "result" | null): void {
 }
 
 // ---- menu ----
-$("menu-day").textContent = `Shift #${day}`;
+$("menu-day").textContent = `#${day}`;
 function refreshMenu(): void {
   const rec = loadDaily();
   const el = $("menu-played");
@@ -156,6 +158,9 @@ function endTutorial(): void {
   sfx.plant(false);
   $("coach").hidden = true;
   mode = "ready";
+  $("ready-note").textContent = loadDaily()
+    ? "Today's score is in, so this shift is practice. The machines wear faster every 30 seconds."
+    : "This shift is today's score. The machines wear faster every 30 seconds.";
   game = new Game(hashSeed(`demo:${today}`));
   relayout();
   show("ready");

@@ -46,20 +46,20 @@ export function drawCurve(svg: SVGSVGElement, fixes: FixRecord[]): void {
   const kids: SVGElement[] = [];
   for (const z of ZONES) {
     kids.push(el("rect", { x: X(z.from), y: T - 6, width: X(z.to) - X(z.from), height: B - T + 6, fill: OUTCOME_COLOR[z.outcome], "fill-opacity": z.outcome === "tooEarly" ? 0.05 : 0.12 }));
-    kids.push(el("text", { x: (X(z.from) + X(z.to)) / 2, y: B + 14, "text-anchor": "middle", "font-size": 10, fill: OUTCOME_COLOR[z.outcome], "font-family": "IBM Plex Sans, sans-serif" }, z.label));
+    kids.push(el("text", { x: (X(z.from) + X(z.to)) / 2, y: B + 14, "text-anchor": "middle", "font-size": 10, fill: OUTCOME_COLOR[z.outcome], "font-family": "B612, sans-serif" }, z.label));
   }
   kids.push(el("rect", { x: X(1), y: T - 6, width: R + 12 - X(1), height: B - T + 6, fill: OUTCOME_COLOR.breakdown, "fill-opacity": 0.14 }));
-  kids.push(el("text", { x: X(1) + 7, y: B + 14, "text-anchor": "middle", "font-size": 10, fill: OUTCOME_COLOR.breakdown, "font-family": "IBM Plex Sans, sans-serif" }, "F"));
+  kids.push(el("text", { x: X(1) + 7, y: B + 14, "text-anchor": "middle", "font-size": 10, fill: OUTCOME_COLOR.breakdown, "font-family": "B612, sans-serif" }, "F"));
   let d = "";
   for (let k = 0; k <= 60; k++) {
     const x = k / 60;
     d += `${k ? "L" : "M"}${X(x).toFixed(1)},${Y(condition(x)).toFixed(1)}`;
   }
   kids.push(el("path", { d, fill: "none", stroke: "#9aa3ad", "stroke-width": 2 }));
-  kids.push(el("text", { x: X(P_X), y: T - 8, "text-anchor": "middle", "font-size": 10, fill: "#9aa3ad", "font-family": "IBM Plex Mono, monospace" }, "P"));
+  kids.push(el("text", { x: X(P_X), y: T - 8, "text-anchor": "middle", "font-size": 10, fill: "#9aa3ad", "font-family": "B612 Mono, monospace" }, "P"));
   kids.push(el("line", { x1: X(P_X), y1: T - 4, x2: X(P_X), y2: B, stroke: "#59616a", "stroke-dasharray": "3 3" }));
-  kids.push(el("text", { x: L, y: 142, "font-size": 10, fill: "#9aa3ad", "font-family": "IBM Plex Sans, sans-serif" }, "New part"));
-  kids.push(el("text", { x: R + 6, y: 142, "text-anchor": "end", "font-size": 10, fill: "#9aa3ad", "font-family": "IBM Plex Sans, sans-serif" }, "Wear  →"));
+  kids.push(el("text", { x: L, y: 142, "font-size": 10, fill: "#9aa3ad", "font-family": "B612, sans-serif" }, "New part"));
+  kids.push(el("text", { x: R + 6, y: 142, "text-anchor": "end", "font-size": 10, fill: "#9aa3ad", "font-family": "B612, sans-serif" }, "Wear  →"));
 
   // Dots: stack ones that land close together so every fix shows.
   const placed: { x: number; y: number }[] = [];

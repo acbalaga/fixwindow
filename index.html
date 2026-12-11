@@ -8,8 +8,9 @@
     <title>Fix Window</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/b612-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/big-shoulders-stencil-latin-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/b612-mono-latin-700.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Fix Window" />
     <meta property="og:description" content="Fix each machine after it warns you and before it breaks. A daily 90-second one-thumb game." />
@@ -43,7 +44,6 @@
     <p id="live" class="sr-only" aria-live="polite"></p>
 
     <section id="menu" class="panel">
-      <p class="kicker" id="menu-day"></p>
       <h1>Fix Window</h1>
       <p class="tag">Five machines, one technician, 90 seconds. Fix each machine after its fault starts and before it breaks.</p>
       <ul class="controls">
@@ -60,7 +60,7 @@
       </ol>
       <p class="played" id="menu-played" hidden></p>
       <div class="actions">
-        <button id="start" class="btn" type="button">Start shift</button>
+        <button id="start" class="btn" type="button">Start shift <span id="menu-day"></span></button>
         <button id="learn" class="btn ghost" type="button">How to play</button>
       </div>
       <p class="foot">A fun build by <a href="https://acbalaga.dev">acbalaga.dev</a></p>
@@ -77,14 +77,14 @@
 
     <section id="ready" class="panel" hidden>
       <h2>You're ready</h2>
-      <p class="tag">One shift, five machines, 90 seconds. It gets faster every 30 seconds.</p>
+      <p class="tag" id="ready-note">The machines wear faster every 30 seconds.</p>
       <div class="actions">
         <button id="ready-start" class="btn" type="button">Start shift</button>
       </div>
     </section>
 
     <section id="result" class="panel result" aria-live="polite" hidden>
-      <p class="kicker" id="result-title"></p>
+      <h2 id="result-title"></h2>
       <p class="big" id="result-value">0</p>
       <p class="rank" id="result-rank"></p>
       <dl class="numbers">
