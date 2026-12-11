@@ -12,6 +12,6 @@
   "preview_urls": false,
   // The live address. On the first deploy Cloudflare attaches this subdomain of acbalaga.dev,
   // which must already be a zone in the same Cloudflare account.
-  "routes": [{ "pattern": "fixwindow.acbalaga.dev", "custom_domain": true }],
+  "routes": [{ "pattern": "fix.acbalaga.dev", "custom_domain": true }],
   "observability": { "enabled": false }
 }

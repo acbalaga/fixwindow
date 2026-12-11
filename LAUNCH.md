@@ -22,12 +22,12 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 ## Not checked from here
 
 - [ ] Play a full shift on a real phone (iPhone Safari and Android Chrome): touch, press-and-hold, sound, and the new fonts on the menu and result screens.
-- [ ] After the first deploy, open `https://fixwindow.acbalaga.dev/` and confirm the security headers arrive (browser dev tools, Network tab, the page's response headers).
+- [ ] After the first deploy, open `https://fix.acbalaga.dev/` and confirm the security headers arrive (browser dev tools, Network tab, the page's response headers).
 - [ ] Paste the address into a chat to check the share card picks up `og.png`.
 
 ## Decisions for Fred before going public
 
-- [x] **Extra public addresses.** Off, on Fred's call: `workers_dev` and `preview_urls` are `false`, so only `fixwindow.acbalaga.dev` serves the game.
+- [x] **Extra public addresses.** Off, on Fred's call: `workers_dev` and `preview_urls` are `false`, so only `fix.acbalaga.dev` serves the game.
 - [x] **Home screen icon.** PNG icons at 180 (iPhone), 192 and 512 px, plus maskable 192 and 512 for Android, linked in the head and manifest.
 - [ ] **acbalaga.dev index.** The index site doesn't list Fix Window yet. That's your step once it's live.
 - [ ] **Repo visibility.** Stays private unless you choose to open it.

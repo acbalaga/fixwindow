@@ -1,6 +1,6 @@
 # CLAUDE.md — Fix Window (repo: acbalaga/fixwindow)
 
-A one-thumb portrait maintenance game for fixwindow.acbalaga.dev. Static site, deployed by Cloudflare Workers Builds from `main`.
+A one-thumb portrait maintenance game for fix.acbalaga.dev. Static site, deployed by Cloudflare Workers Builds from `main`.
 
 ## Layout
 
