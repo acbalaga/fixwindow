@@ -26,7 +26,8 @@ async function checkLayout(page: Page, panel: string | null) {
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.w).toBeLessThanOrEqual(vw);
       expect(b.y + b.h).toBeLessThanOrEqual(vh);
-      expect(b.h).toBeGreaterThan(70);
+      // Bays sit in the bottom 60% (one-thumb rule), so on a small phone they are short but never under a tap target.
+      expect(b.h).toBeGreaterThanOrEqual(44);
     }
     const hud = await page.locator("#hud").boundingBox();
     if (hud) expect(p.bays[0]!.y).toBeGreaterThanOrEqual(hud.y + hud.height - 1);

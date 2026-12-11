@@ -35,10 +35,11 @@ export interface Layout {
 }
 
 export function layout(width: number, height: number, n: number, top: number, bottom: number): Layout {
-  const gap = 8;
   const railW = 44;
   const avail = height - top - bottom;
-  const h = Math.max(56, (avail - gap * (n - 1)) / n);
+  // Small phones keep all five bays on screen: tighter gaps, and bays no shorter than a 44 px tap target.
+  const gap = avail < 330 ? 5 : 8;
+  const h = Math.max(44, (avail - gap * (n - 1)) / n);
   const x = railW + 6;
   const w = width - x - 10;
   const bays: Rect[] = [];
@@ -409,7 +410,9 @@ export class Renderer {
     c.setLineDash([3, 4]);
     // In a short panel the limit lines start after the reading's name so they don't strike it out.
     c.font = `400 10px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
-    const lx0 = short ? T.x + 12 + c.measureText(m.spec.reads.toUpperCase()).width : x0;
+    // On the smallest phones the panel is too short for the name; the line and lamp still carry it.
+    const tiny = T.h < 24;
+    const lx0 = short && !tiny ? T.x + 12 + c.measureText(m.spec.reads.toUpperCase()).width : x0;
     c.strokeStyle = "rgba(242, 163, 58, 0.4)";
     line(c, lx0, warnY, x1, warnY);
     c.strokeStyle = "rgba(239, 83, 80, 0.45)";
@@ -454,7 +457,7 @@ export class Renderer {
     c.fillStyle = COLORS.inkDim;
     c.textAlign = "left";
     c.textBaseline = "top";
-    c.fillText(m.spec.reads.toUpperCase(), T.x + 6, T.y + 5);
+    if (!tiny) c.fillText(m.spec.reads.toUpperCase(), T.x + 6, T.y + 5);
     void now;
     c.restore();
   }
@@ -805,7 +808,7 @@ export class Renderer {
     c.fillStyle = COLORS.scan;
     c.textAlign = "left";
     c.textBaseline = "top";
-    c.fillText(compact ? (thermal ? "HEAT SCAN" : "SCAN") : thermal ? "THERMAL SCAN" : "VIBRATION SCAN", x0 + 6, compact ? y0 + 3 : y0 + 5);
+    if (h >= 24) c.fillText(compact ? (thermal ? "HEAT SCAN" : "SCAN") : thermal ? "THERMAL SCAN" : "VIBRATION SCAN", x0 + 6, compact ? y0 + 3 : y0 + 5);
     const verdict = fault ? "FAULT FOUND" : m.finding === "glitch" ? "SENSOR GLITCH" : "NO FAULT";
     c.font = `700 12px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif`;
     c.fillStyle = fault ? COLORS.amber : COLORS.scan;
@@ -841,6 +844,26 @@ export class Renderer {
     }
     const total = m.repairTotal;
     const p = clamp(1 - m.repairLeft / Math.max(0.001, total), 0, 1);
+    if (T.h < 24) {
+      // Smallest phones: one line, the bar and the time left.
+      const back = `${Math.max(0, m.repairLeft).toFixed(1)} s`;
+      c.font = `700 12px "Sofia Sans", system-ui, sans-serif`;
+      const tw = c.measureText(back).width;
+      const bw = T.w - tw - 22;
+      const by = T.y + T.h / 2 - 4;
+      c.fillStyle = COLORS.bayLine;
+      roundRect(c, T.x + 8, by, bw, 8, 4);
+      c.fill();
+      c.fillStyle = COLORS.amber;
+      roundRect(c, T.x + 8, by, Math.max(8, bw * p), 8, 4);
+      c.fill();
+      c.fillStyle = COLORS.text;
+      c.textAlign = "right";
+      c.textBaseline = "middle";
+      c.fillText(back, T.x + T.w - 6, T.y + T.h / 2);
+      c.restore();
+      return;
+    }
     c.fillStyle = COLORS.amber;
     c.fillText(total >= 4.9 ? "REBUILD AFTER BREAKDOWN" : "REPAIRING", T.x + 6, T.y + 5);
     const compact = T.h < 40;
