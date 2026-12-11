@@ -2,7 +2,7 @@
  * 2D canvas renderer: a control-room view of the plant. Calm grey while healthy; colour only when
  * something is wrong. Every sign is motion or shape first; colour and sound only back it up.
  */
-import { LOUD_P, VISIBLE_P, type Game, type Kind, type Visible } from "./sim";
+import { LOUD_P, REVEAL_SECONDS as REVEAL, VISIBLE_P, trendLevel, type Game, type Kind, type Visible } from "./sim";
 
 export const COLORS = {
   bg: "#14171b",
@@ -86,6 +86,13 @@ export class Renderer {
   /** Smooth animation phase per bay, so motion stops when a machine stops. */
   private spin: number[] = [];
   private lastNow = 0;
+  /** Last drawn state per bay and when it changed, for transitions. */
+  private shown: (Visible | undefined)[] = [];
+  private changedAt: number[] = [];
+  private particles: Particle[] = [];
+  private nextSmoke: number[] = [];
+  private nextSpark = 0;
+  private techY: number | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
@@ -101,6 +108,15 @@ export class Renderer {
     this.canvas.height = Math.round(height * this.dpr);
   }
 
+  /** Forget transitions and effects, for a fresh shift. */
+  reset(): void {
+    this.shown = [];
+    this.changedAt = [];
+    this.particles = [];
+    this.nextSmoke = [];
+    this.techY = null;
+  }
+
   draw(game: Game, l: Layout, now: number, fx: Fx): void {
     const c = this.ctx;
     const dt = Math.min(0.1, Math.max(0, now - this.lastNow));
@@ -109,28 +125,90 @@ export class Renderer {
     c.fillStyle = COLORS.bg;
     c.fillRect(0, 0, this.width, this.height);
 
-    // Rail for the technician.
+    // Rail for the technician, with a stop mark at each bay.
     const first = l.bays[0]!;
     const lastBay = l.bays[l.bays.length - 1]!;
     c.strokeStyle = COLORS.bayLine;
     c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(l.railX, first.y + 10);
-    c.lineTo(l.railX, lastBay.y + lastBay.h - 10);
-    c.stroke();
+    line(c, l.railX, first.y + 10, l.railX, lastBay.y + lastBay.h - 10);
+    for (const b of l.bays) line(c, l.railX - 5, b.y + b.h / 2, l.railX + 5, b.y + b.h / 2);
 
     for (let i = 0; i < game.bays; i++) {
       const v = game.visible(i);
       const m = game.machines[i]!;
+      const before = this.shown[i];
+      if (before !== v) {
+        if (before !== undefined) {
+          this.changedAt[i] = now;
+          this.onChange(l.bays[i]!, before, v, now, fx);
+        }
+        this.shown[i] = v;
+      }
       const moving = v !== "broken" && v !== "repair";
       const speed = v === "loud" ? 1.25 : 1;
       this.spin[i] = (this.spin[i] ?? i * 0.7) + (moving ? dt * speed : 0);
+      if (v === "broken" && !fx.reducedMotion && now >= (this.nextSmoke[i] ?? 0)) {
+        this.nextSmoke[i] = now + 0.22;
+        const b = machineBox(l.bays[i]!);
+        this.particles.push({ x: b.cx + (Math.random() - 0.5) * b.size * 0.4, y: b.cy - b.size * 0.2, vx: (Math.random() - 0.5) * 8, vy: -22 - Math.random() * 10, born: now, life: 1.4, size: 4, color: "#6b737c", kind: "smoke" });
+      }
       this.drawBay(game, l.bays[i]!, i, v, m.d, now, fx);
     }
 
-    this.drawTech(game, l, now);
+    this.drawTech(game, l, now, dt, fx);
+    this.drawParticles(now, dt);
     this.drawPopups(game, l, now, fx);
-    if (fx.banner && now - fx.banner.born < 2.2) this.drawBanner(fx.banner.text, now - fx.banner.born, l);
+    if (fx.banner && now - fx.banner.born < 2.4) this.drawBanner(fx.banner.text, now - fx.banner.born, l);
+  }
+
+  /** One-off effects when a bay's state changes. */
+  private onChange(r: Rect, from: Visible, to: Visible, now: number, fx: Fx): void {
+    if (fx.reducedMotion) return;
+    const b = machineBox(r);
+    if (to === "broken") {
+      for (let k = 0; k < 16; k++) {
+        const a = Math.random() * TAU;
+        const sp = 60 + Math.random() * 110;
+        this.particles.push({ x: b.cx, y: b.cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, born: now, life: 0.5 + Math.random() * 0.3, size: 2, color: k % 3 ? COLORS.amber : COLORS.red, kind: "spark" });
+      }
+    }
+    if (from === "repair" && to !== "repair") {
+      this.particles.push({ x: b.cx, y: b.cy, vx: 0, vy: 0, born: now, life: 0.6, size: b.size * 0.75, color: COLORS.good, kind: "ring" });
+    }
+  }
+
+  private drawParticles(now: number, dt: number): void {
+    const c = this.ctx;
+    this.particles = this.particles.filter((p) => now - p.born < p.life);
+    for (const p of this.particles) {
+      const a = (now - p.born) / p.life;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      c.save();
+      if (p.kind === "spark") {
+        p.vy += 260 * dt;
+        c.globalAlpha = 1 - a;
+        c.strokeStyle = p.color;
+        c.lineWidth = p.size;
+        c.lineCap = "round";
+        line(c, p.x, p.y, p.x - p.vx * 0.03, p.y - p.vy * 0.03);
+      } else if (p.kind === "smoke") {
+        c.globalAlpha = 0.45 * (1 - a);
+        c.fillStyle = p.color;
+        c.beginPath();
+        c.arc(p.x, p.y, p.size + a * 10, 0, TAU);
+        c.fill();
+      } else {
+        const e = 1 - (1 - a) ** 3;
+        c.globalAlpha = 0.9 * (1 - a);
+        c.strokeStyle = p.color;
+        c.lineWidth = 3 * (1 - a) + 1;
+        c.beginPath();
+        c.arc(p.x, p.y, p.size * (0.5 + 0.6 * e), 0, TAU);
+        c.stroke();
+      }
+      c.restore();
+    }
   }
 
   private drawBay(game: Game, r: Rect, i: number, v: Visible, d: number, now: number, fx: Fx): void {
@@ -138,28 +216,34 @@ export class Renderer {
     const m = game.machines[i]!;
     const kind = m.spec.kind;
     const loud = v === "loud";
+    const sign = v === "clear" || loud;
+    // Strength of the visible signs: builds with the fault from first warning to breakdown.
+    const k = !sign ? 0 : m.defect ? clamp((d - VISIBLE_P) / (1 - VISIBLE_P), 0, 1) * 0.85 + 0.15 : 0.3;
+    const age = now - (this.changedAt[i] ?? -9);
     const jolt = Math.max(0, 1 - (now - (fx.jolt[i] ?? -9)) / 0.5);
     let ox = 0;
     let oy = 0;
-    if (!fx.reducedMotion && (loud || jolt > 0)) {
-      const amp = (loud ? 1.8 : 0) + jolt * 4;
+    const rattle = m.defect && sign ? clamp((d - 0.65) / 0.35, 0, 1) * 2 : 0;
+    if (!fx.reducedMotion && (rattle > 0 || jolt > 0)) {
+      const amp = rattle + jolt * 4;
       ox = Math.sin(now * 61 + i) * amp;
       oy = Math.cos(now * 47 + i * 3) * amp * 0.5;
     }
     c.save();
     c.translate(ox, oy);
 
-    // Panel.
+    // Panel, warming towards amber as a fault grows and pulsing red when down.
     c.fillStyle = COLORS.bay;
     roundRect(c, r.x, r.y, r.w, r.h, 12);
     c.fill();
-    if (loud) {
-      c.fillStyle = `rgba(185, 119, 58, ${0.1 + 0.06 * Math.sin(now * 10)})`;
+    if (sign && m.defect) {
+      const warm = clamp((d - 0.5) / 0.4, 0, 1);
+      c.fillStyle = `rgba(185, 119, 58, ${warm * (0.1 + 0.05 * Math.sin(now * (4 + 8 * k)))})`;
       roundRect(c, r.x, r.y, r.w, r.h, 12);
       c.fill();
     }
     if (v === "broken") {
-      c.fillStyle = `rgba(239, 83, 80, ${0.1 + 0.08 * (Math.sin(now * 7) > 0 ? 1 : 0)})`;
+      c.fillStyle = `rgba(239, 83, 80, ${0.11 + 0.06 * Math.sin(now * 6)})`;
       roundRect(c, r.x, r.y, r.w, r.h, 12);
       c.fill();
     }
@@ -180,84 +264,103 @@ export class Renderer {
     }
     c.strokeStyle = outline;
     c.lineWidth = lw;
-    if (queued && !target) c.setLineDash([6, 5]);
     roundRect(c, r.x, r.y, r.w, r.h, 12);
     c.stroke();
-    c.setLineDash([]);
     if (queued && !target) {
       c.strokeStyle = COLORS.amber;
       c.lineWidth = 2;
       c.setLineDash([6, 5]);
+      c.lineDashOffset = fx.reducedMotion ? 0 : -now * 18;
       roundRect(c, r.x, r.y, r.w, r.h, 12);
       c.stroke();
       c.setLineDash([]);
     }
+    // A glow that fades out when the state changes, so a new warning catches the eye.
+    if (age < 0.7 && (sign || v === "broken" || v === "healthy")) {
+      const glow = v === "broken" ? COLORS.red : v === "healthy" ? COLORS.good : COLORS.amber;
+      const e = age / 0.7;
+      c.save();
+      c.globalAlpha = (1 - e) * 0.8;
+      c.strokeStyle = glow;
+      c.lineWidth = 2 + 5 * (1 - e);
+      roundRect(c, r.x - 2 - 3 * e, r.y - 2 - 3 * e, r.w + 4 + 6 * e, r.h + 4 + 6 * e, 14);
+      c.stroke();
+      c.restore();
+    }
 
-    // Machine drawing on the left two thirds.
-    const size = Math.min(r.h * 0.74, r.w * 0.34);
-    const cx = r.x + 18 + size * 0.7;
-    const cy = r.y + r.h / 2 + 4;
-    const ink = v === "broken" ? COLORS.inkDim : v === "clear" || loud ? "#a7aeb6" : COLORS.ink;
+    // Machine drawing on the left half.
+    const box = machineBox(r);
+    const ink = v === "broken" ? COLORS.inkDim : sign ? "#b3bac2" : COLORS.ink;
     c.save();
     c.strokeStyle = ink;
     c.fillStyle = ink;
     c.lineWidth = 2;
     c.lineCap = "round";
     c.lineJoin = "round";
-    this.drawMachine(kind, cx, cy, size, this.spin[i] ?? 0, v, now, i);
+    this.drawMachine(kind, box.cx, box.cy, box.size, this.spin[i] ?? 0, v, now, i, k);
     c.restore();
 
     // Label row.
     const label = `${i + 1}  ${m.spec.label}`;
-    c.font = `600 ${clamp(r.h * 0.17, 12, 15)}px "IBM Plex Sans", system-ui, sans-serif`;
+    c.font = `600 ${clamp(r.h * 0.13, 12, 15)}px "IBM Plex Sans", system-ui, sans-serif`;
     c.textBaseline = "top";
     c.textAlign = "left";
     c.fillStyle = COLORS.muted;
     c.fillText(label, r.x + 12, r.y + 8);
 
-    // Status lamp and word on the right.
+    // Status lamp and word on the right. The lamp blinks faster as the fault grows.
     const { word, color } = statusOf(game, i, v);
     const lampX = r.x + r.w - 18;
-    const lampY = r.y + 18;
-    const blink = loud ? Math.sin(now * 14) > 0 : v === "broken" ? Math.sin(now * 7) > 0 : true;
+    const lampY = r.y + 16;
+    let lampA = 1;
+    if (sign) lampA = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * (3 + 11 * k)));
+    else if (v === "broken") lampA = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 7));
+    c.save();
+    c.globalAlpha = lampA;
     c.beginPath();
-    c.arc(lampX, lampY, 6, 0, TAU);
-    c.fillStyle = blink ? color : COLORS.bayLine;
+    c.arc(lampX, lampY, 5.5, 0, TAU);
+    c.fillStyle = color;
     c.fill();
-    c.font = `600 ${clamp(r.h * 0.16, 12, 15)}px "IBM Plex Mono", ui-monospace, monospace`;
+    c.restore();
+    c.save();
+    c.globalAlpha = clamp(age / 0.25, 0, 1);
+    c.font = `600 ${clamp(r.h * 0.11, 11, 14)}px "IBM Plex Mono", ui-monospace, monospace`;
     c.textAlign = "right";
     c.fillStyle = color === COLORS.inkDim ? COLORS.muted : color;
-    c.fillText(word, lampX - 14, r.y + 10);
+    c.fillText(word, lampX - 12, r.y + 9 - 4 * (1 - clamp(age / 0.25, 0, 1)));
+    c.restore();
 
-    // Scan overlay: analyser screen across the right side.
-    if (game.revealed(i)) this.drawScan(game, r, i, now);
-
-    // Repair progress.
-    if (v === "repair") {
-      const p = 1 - m.repairLeft / Math.max(0.001, m.repairTotal);
-      const bw = r.w - 24;
-      c.fillStyle = COLORS.bayLine;
-      roundRect(c, r.x + 12, r.y + r.h - 12, bw, 5, 2.5);
-      c.fill();
-      c.fillStyle = COLORS.amber;
-      roundRect(c, r.x + 12, r.y + r.h - 12, bw * clamp(p, 0, 1), 5, 2.5);
-      c.fill();
-    }
+    // Condition-monitoring trend on the right half, with a scan or repair shown over it.
+    const T = trendRect(r);
+    this.drawTrend(game, T, i, v, now);
+    if (game.revealed(i) && v !== "repair") this.drawScan(game, T, i, now);
+    else if (target && game.job?.type === "inspect") this.drawScanning(T, now, game.job.stage === "work");
+    if (v === "repair" || (target && game.job?.type === "fix")) this.drawRepair(game, T, i, v);
 
     // Press-and-hold ring.
     if (fx.hold && fx.hold.bay === i) {
-      const rr = Math.min(28, r.h * 0.3);
-      const hx = r.x + r.w - rr - 18;
-      const hy = r.y + r.h / 2 + 8;
+      const rr = Math.min(24, T.h * 0.32);
+      const hx = T.x + T.w / 2;
+      const hy = T.y + T.h / 2;
+      c.fillStyle = "rgba(20, 23, 27, 0.75)";
+      c.beginPath();
+      c.arc(hx, hy, rr + 6, 0, TAU);
+      c.fill();
       c.strokeStyle = COLORS.bayLine;
       c.lineWidth = 4;
       c.beginPath();
       c.arc(hx, hy, rr, 0, TAU);
       c.stroke();
       c.strokeStyle = COLORS.scan;
+      c.lineCap = "round";
       c.beginPath();
       c.arc(hx, hy, rr, -Math.PI / 2, -Math.PI / 2 + TAU * fx.hold.p);
       c.stroke();
+      c.font = `600 10px "IBM Plex Mono", ui-monospace, monospace`;
+      c.fillStyle = COLORS.scan;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("SCAN", hx, hy);
     }
 
     // Tutorial pointer and locked bays.
@@ -270,16 +373,111 @@ export class Renderer {
       const a = 0.5 + 0.5 * Math.sin(now * 5);
       c.strokeStyle = `rgba(242, 163, 58, ${0.45 + 0.5 * a})`;
       c.lineWidth = 3;
-      roundRect(c, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 15);
+      roundRect(c, r.x - 4 - a * 2, r.y - 4 - a * 2, r.w + 8 + a * 4, r.h + 8 + a * 4, 15);
       c.stroke();
     }
     c.restore();
-    void d;
   }
 
-  private drawMachine(kind: Kind, cx: number, cy: number, s: number, spin: number, v: Visible, now: number, i: number): void {
+  /** The live reading of one machine: a scrolling line against its warning and alarm limits. */
+  private drawTrend(game: Game, T: Rect, i: number, v: Visible, now: number): void {
+    const c = this.ctx;
+    const m = game.machines[i]!;
+    c.save();
+    c.fillStyle = "#171a1e";
+    roundRect(c, T.x, T.y, T.w, T.h, 7);
+    c.fill();
+    c.strokeStyle = COLORS.bayLine;
+    c.lineWidth = 1;
+    roundRect(c, T.x, T.y, T.w, T.h, 7);
+    c.stroke();
+    roundRect(c, T.x, T.y, T.w, T.h, 7);
+    c.clip();
+
+    const x0 = T.x + 6;
+    const x1 = T.x + T.w - 8;
+    const y0 = T.y + 18;
+    const y1 = T.y + T.h - 6;
+    const yOf = (val: number) => y1 - (Math.min(val, 0.95) / 0.95) * (y1 - y0);
+    const warnY = yOf(trendLevel(VISIBLE_P));
+    const alarmY = yOf(trendLevel(LOUD_P));
+    c.lineWidth = 1;
+    c.setLineDash([3, 4]);
+    c.strokeStyle = "rgba(242, 163, 58, 0.4)";
+    line(c, x0, warnY, x1, warnY);
+    c.strokeStyle = "rgba(239, 83, 80, 0.45)";
+    line(c, x0, alarmY, x1, alarmY);
+    c.setLineDash([]);
+
+    const t = m.trend;
+    const n = t.length;
+    const latest = (t[n - 1]! + t[n - 2]! + t[n - 3]!) / 3;
+    const stopped = v === "broken" || v === "repair";
+    // A real fault colours the line with its alarm level; a false alarm leaves it plain.
+    const level = m.defect ? Math.max(m.d, latest >= trendLevel(LOUD_P) ? LOUD_P : latest >= trendLevel(VISIBLE_P) ? VISIBLE_P : 0) : 0;
+    const color = stopped ? COLORS.inkDim : level >= LOUD_P ? COLORS.red : level >= VISIBLE_P ? COLORS.amber : "#c3c9cf";
+    // Scroll smoothly between samples.
+    const frac = (game.t * 10) % 1;
+    const dx = (x1 - x0) / (n - 2);
+    c.beginPath();
+    for (let k = 0; k < n; k++) {
+      const x = x0 + (k - frac) * dx;
+      // Light smoothing: the reading is a trend, not raw sensor noise.
+      const y = yOf((t[Math.max(0, k - 1)]! + 2 * t[k]! + t[Math.min(n - 1, k + 1)]!) / 4);
+      if (k === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    const lastX = x0 + (n - 1 - frac) * dx;
+    c.strokeStyle = color;
+    c.lineWidth = 1.6;
+    c.lineJoin = "round";
+    c.stroke();
+    c.lineTo(lastX, y1);
+    c.lineTo(x0 - dx, y1);
+    c.closePath();
+    c.globalAlpha = 0.12;
+    c.fillStyle = color;
+    c.fill();
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.arc(lastX, yOf((t[n - 2]! + 3 * t[n - 1]!) / 4), 2.6, 0, TAU);
+    c.fill();
+
+    c.font = `500 10px "IBM Plex Mono", ui-monospace, monospace`;
+    c.fillStyle = COLORS.inkDim;
+    c.textAlign = "left";
+    c.textBaseline = "top";
+    c.fillText(m.spec.reads.toUpperCase(), T.x + 6, T.y + 5);
+    void now;
+    c.restore();
+  }
+
+  /** A sweep across the trend while the technician is scanning. */
+  private drawScanning(T: Rect, now: number, working: boolean): void {
+    const c = this.ctx;
+    c.save();
+    roundRect(c, T.x, T.y, T.w, T.h, 7);
+    c.clip();
+    c.strokeStyle = COLORS.scan;
+    c.lineWidth = 1.5;
+    roundRect(c, T.x + 0.5, T.y + 0.5, T.w - 1, T.h - 1, 7);
+    c.stroke();
+    if (working) {
+      const x = T.x + ((now * 1.8) % 1) * T.w;
+      const g = c.createLinearGradient(x - 30, 0, x, 0);
+      g.addColorStop(0, "rgba(108, 182, 255, 0)");
+      g.addColorStop(1, "rgba(108, 182, 255, 0.35)");
+      c.fillStyle = g;
+      c.fillRect(x - 30, T.y, 30, T.h);
+    }
+    c.restore();
+  }
+
+  private drawMachine(kind: Kind, cx: number, cy: number, s: number, spin: number, v: Visible, now: number, i: number, k: number): void {
     const c = this.ctx;
     const sign = v === "clear" || v === "loud";
+    /** Sign strength grows with the fault, so warnings build up instead of switching on. */
+    const fade = 0.35 + 0.65 * k;
     const loud = v === "loud";
     const broken = v === "broken";
     switch (kind) {
@@ -304,7 +502,7 @@ export class Renderer {
             const ph = (now * (loud ? 1.6 : 1.1) + k / 3) % 1;
             c.save();
             c.strokeStyle = loud ? COLORS.amber : "#c7ccd2";
-            c.globalAlpha = (1 - ph) * 0.8;
+            c.globalAlpha = (1 - ph) * 0.8 * fade;
             c.beginPath();
             c.arc(cx - s * 0.2 + (px - r - (cx - s * 0.2)) / 2, cy, 4 + ph * s * 0.22, 0, TAU);
             c.stroke();
@@ -318,7 +516,7 @@ export class Renderer {
         c.beginPath();
         c.arc(cx, cy, r, 0, TAU);
         c.stroke();
-        const wob = sign ? (loud ? 0.16 : 0.09) * r : 0;
+        const wob = sign ? (0.04 + 0.14 * k) * r : 0;
         const hx = cx + Math.cos(now * 9) * wob;
         const hy = cy + Math.sin(now * 9) * wob;
         c.beginPath();
@@ -348,7 +546,7 @@ export class Renderer {
           for (let k = 0; k < (loud ? 4 : 3); k++) {
             const x0 = cx - w * 0.3 + k * w * 0.2;
             const ph = (now * 0.9 + k * 0.27) % 1;
-            c.globalAlpha = (1 - ph) * 0.85;
+            c.globalAlpha = (1 - ph) * 0.85 * fade;
             c.beginPath();
             for (let t = 0; t <= 1; t += 0.1) {
               const y = cy - h / 2 - 4 - t * s * 0.32 - ph * 6;
@@ -382,7 +580,7 @@ export class Renderer {
         }
         if (sign) {
           // Arc flicker at one bushing.
-          const flick = Math.sin(now * 37 + i) > (loud ? -0.2 : 0.55);
+          const flick = Math.sin(now * 37 + i) > 0.7 - 0.9 * k;
           if (flick) {
             const x = bx[2]!;
             c.save();
@@ -419,7 +617,7 @@ export class Renderer {
         const my = cy - h * 0.25;
         c.strokeRect(mx, my, mw, h * 0.14);
         let level = broken ? 0 : 0.8 + 0.03 * Math.sin(spin * 3);
-        if (sign) level = 0.55 + 0.2 * Math.sin(now * (loud ? 13 : 5)) + (Math.sin(now * 31) > 0.7 ? -0.25 : 0);
+        if (sign) level = 0.8 - 0.25 * k + 0.08 * (1 + 2 * k) * Math.sin(now * (5 + 8 * k)) + (Math.sin(now * 31) > 0.95 - 0.3 * k ? -0.25 * k : 0);
         c.fillRect(mx + 2, my + 2, Math.max(0, (mw - 4) * level), h * 0.14 - 4);
         for (let k = 0; k < 3; k++) line(c, cx - w * 0.3, cy + h * (0.05 + k * 0.1), cx + w * 0.3, cy + h * (0.05 + k * 0.1));
         // Front lamp.
@@ -447,81 +645,144 @@ export class Renderer {
     }
   }
 
-  private drawScan(game: Game, r: Rect, i: number, now: number): void {
+  /** Scan result over the trend: the sensor picture, then a plain verdict. */
+  private drawScan(game: Game, T: Rect, i: number, now: number): void {
     const c = this.ctx;
     const m = game.machines[i]!;
     const left = m.revealUntil - game.t;
-    const alpha = clamp(left / 0.5, 0, 1);
-    const x0 = r.x + r.w * 0.5;
-    const w = r.w * 0.5 - 18;
-    const y0 = r.y + r.h * 0.38;
-    const h = r.h * 0.5;
+    const shownFor = REVEAL - left;
+    const alpha = clamp(Math.min(left / 0.4, shownFor / 0.2), 0, 1);
+    const { x: x0, y: y0, w, h } = T;
     c.save();
     c.globalAlpha = alpha;
-    c.fillStyle = "rgba(16, 24, 34, 0.85)";
-    roundRect(c, x0, y0, w, h, 6);
+    c.fillStyle = "rgba(14, 22, 32, 0.94)";
+    roundRect(c, x0, y0, w, h, 7);
     c.fill();
     c.strokeStyle = COLORS.scan;
-    c.lineWidth = 1;
-    roundRect(c, x0, y0, w, h, 6);
+    c.lineWidth = 1.5;
+    roundRect(c, x0, y0, w, h, 7);
     c.stroke();
-    const severity = m.defect ? 0.25 + m.d * 0.75 : m.broken ? 1 : 0;
+    roundRect(c, x0, y0, w, h, 7);
+    c.clip();
+    const fault = m.finding === "fault";
+    const severity = fault ? (m.broken ? 1 : 0.3 + m.d * 0.7) : 0;
     const thermal = m.spec.kind === "transformer" || m.spec.kind === "inverter";
-    c.beginPath();
+    const py0 = y0 + 18;
+    const ph = h - 36;
     if (thermal) {
-      // Thermal map: a hot spot that grows with the fault.
-      const g = c.createRadialGradient(x0 + w * 0.65, y0 + h / 2, 1, x0 + w * 0.65, y0 + h / 2, h * (0.3 + severity * 0.6));
-      g.addColorStop(0, severity > 0 ? `rgba(108, 182, 255, ${0.35 + severity * 0.6})` : "rgba(108, 182, 255, 0.15)");
+      const g = c.createRadialGradient(x0 + w * 0.7, py0 + ph / 2, 1, x0 + w * 0.7, py0 + ph / 2, ph * (0.4 + severity * 0.7));
+      g.addColorStop(0, fault ? `rgba(242, 163, 58, ${0.4 + severity * 0.5})` : "rgba(108, 182, 255, 0.18)");
       g.addColorStop(1, "rgba(108, 182, 255, 0)");
       c.fillStyle = g;
-      c.fillRect(x0 + 1, y0 + 1, w - 2, h - 2);
+      c.fillRect(x0, py0, w, ph);
     } else {
-      // Vibration trace with spikes that grow with the fault.
-      c.strokeStyle = COLORS.scan;
-      c.lineWidth = 1.5;
-      const mid = y0 + h / 2;
-      for (let k = 0; k <= 60; k++) {
-        const t = k / 60;
-        const base = Math.sin(t * 30 + now * 12) * h * 0.08;
-        const spike = severity > 0 && (k + Math.floor(now * 20)) % 9 === 0 ? (h * 0.38 * severity) * (k % 2 ? 1 : -1) : 0;
+      c.strokeStyle = fault ? COLORS.amber : COLORS.scan;
+      c.lineWidth = 1.4;
+      const mid = py0 + ph / 2;
+      c.beginPath();
+      for (let k = 0; k <= 70; k++) {
+        const t = k / 70;
+        const base = Math.sin(t * 34 + now * 10) * ph * 0.1;
+        const spike = fault && (k + Math.floor(now * 18)) % 9 === 0 ? ph * 0.4 * severity * (k % 2 ? 1 : -1) : 0;
         const x = x0 + 4 + t * (w - 8);
         if (k === 0) c.moveTo(x, mid + base + spike);
         else c.lineTo(x, mid + base + spike);
       }
       c.stroke();
     }
-    c.font = `600 11px "IBM Plex Mono", ui-monospace, monospace`;
+    c.font = `500 10px "IBM Plex Mono", ui-monospace, monospace`;
     c.fillStyle = COLORS.scan;
     c.textAlign = "left";
     c.textBaseline = "top";
-    c.fillText(thermal ? "THERMAL" : "VIBRATION", x0 + 6, y0 + 4);
+    c.fillText(thermal ? "THERMAL SCAN" : "VIBRATION SCAN", x0 + 6, y0 + 5);
+    const verdict = fault ? "FAULT FOUND" : m.finding === "glitch" ? "SENSOR GLITCH" : "NO FAULT";
+    c.font = `600 12px "IBM Plex Mono", ui-monospace, monospace`;
+    c.fillStyle = fault ? COLORS.amber : COLORS.scan;
+    c.textBaseline = "bottom";
+    c.fillText(verdict, x0 + 6, y0 + h - 4);
+    // Time left on the result.
+    c.fillStyle = "rgba(108, 182, 255, 0.5)";
+    c.fillRect(x0, y0 + h - 2, w * clamp(left / REVEAL, 0, 1), 2);
     c.restore();
   }
 
-  private drawTech(game: Game, l: Layout, now: number): void {
+  /** Repair progress over the trend, or a note that the technician is on the way. */
+  private drawRepair(game: Game, T: Rect, i: number, v: Visible): void {
+    const c = this.ctx;
+    const m = game.machines[i]!;
+    c.save();
+    c.fillStyle = "rgba(23, 26, 30, 0.92)";
+    roundRect(c, T.x, T.y, T.w, T.h, 7);
+    c.fill();
+    c.textAlign = "left";
+    c.textBaseline = "top";
+    c.font = `500 10px "IBM Plex Mono", ui-monospace, monospace`;
+    if (v !== "repair") {
+      c.fillStyle = COLORS.amber;
+      c.fillText(v === "broken" ? "TECHNICIAN ON THE WAY" : "ON THE WAY TO FIX", T.x + 6, T.y + 5);
+      c.restore();
+      return;
+    }
+    const total = m.repairTotal;
+    const p = clamp(1 - m.repairLeft / Math.max(0.001, total), 0, 1);
+    c.fillStyle = COLORS.amber;
+    c.fillText(total >= 4.9 ? "REBUILD AFTER BREAKDOWN" : "REPAIRING", T.x + 6, T.y + 5);
+    const bx = T.x + 8;
+    const bw = T.w - 16;
+    const by = T.y + T.h / 2 - 4;
+    c.fillStyle = COLORS.bayLine;
+    roundRect(c, bx, by, bw, 9, 4.5);
+    c.fill();
+    c.fillStyle = COLORS.amber;
+    roundRect(c, bx, by, Math.max(9, bw * p), 9, 4.5);
+    c.fill();
+    c.font = `600 12px "IBM Plex Mono", ui-monospace, monospace`;
+    c.fillStyle = COLORS.text;
+    c.textBaseline = "bottom";
+    c.fillText(`Back in ${Math.max(0, m.repairLeft).toFixed(1)} s`, T.x + 6, T.y + T.h - 4);
+    c.restore();
+  }
+
+  private drawTech(game: Game, l: Layout, now: number, dt: number, fx: Fx): void {
     const c = this.ctx;
     const pos = game.techPos;
     const lo = Math.floor(pos);
     const hi = Math.min(l.bays.length - 1, lo + 1);
     const f = pos - lo;
     const yc = (b: Rect) => b.y + b.h / 2;
-    const y = yc(l.bays[lo]!) * (1 - f) + yc(l.bays[hi]!) * f;
+    const target = yc(l.bays[lo]!) * (1 - f) + yc(l.bays[hi]!) * f;
+    // Ease towards the sim position so a 60 Hz step never shows as a jump.
+    const prev = this.techY ?? target;
+    const y = fx.reducedMotion ? target : prev + (target - prev) * Math.min(1, dt * 18);
+    this.techY = y;
     const x = l.railX;
     const walking = game.job?.stage === "walk";
     const working = game.job?.stage === "work";
+    const inspecting = game.job?.type === "inspect";
+    const bob = walking && !fx.reducedMotion ? Math.abs(Math.sin(now * 14)) * 1.6 : 0;
     c.save();
+    // Shadow.
+    c.fillStyle = "rgba(0, 0, 0, 0.35)";
+    c.beginPath();
+    c.ellipse(x, y + 17, 9, 2.5, 0, 0, TAU);
+    c.fill();
+    c.translate(0, -bob);
     c.fillStyle = COLORS.amber;
     c.strokeStyle = COLORS.amber;
     c.lineWidth = 3;
     c.lineCap = "round";
-    // Legs.
-    const step = walking ? Math.sin(now * 22) * 4 : 0;
-    line(c, x, y + 6, x - 4 + step, y + 16);
-    line(c, x, y + 6, x + 4 - step, y + 16);
-    // Body.
+    const step = walking && !fx.reducedMotion ? Math.sin(now * 14) * 4 : 0;
+    line(c, x, y + 6, x - 3 + step, y + 16);
+    line(c, x, y + 6, x + 3 - step, y + 16);
+    // Arms swing while walking.
+    c.lineWidth = 2.5;
+    line(c, x - 5, y - 4, x - 7 - step * 0.6, y + 4);
+    if (!working) line(c, x + 5, y - 4, x + 7 + step * 0.6, y + 4);
     roundRect(c, x - 6, y - 8, 12, 15, 4);
     c.fill();
-    // Head and hard hat.
+    // Reflective stripe.
+    c.fillStyle = "#e8e2c8";
+    c.fillRect(x - 6, y - 2, 12, 2);
     c.fillStyle = "#d9b48a";
     c.beginPath();
     c.arc(x, y - 13, 4.5, 0, TAU);
@@ -531,39 +792,67 @@ export class Renderer {
     c.arc(x, y - 15, 6.5, Math.PI, 0);
     c.fill();
     c.fillRect(x - 8.5, y - 15.5, 17, 2.5);
-    // Wrench while working.
-    if (working) {
-      const a = Math.sin(now * 14) * 0.6;
-      c.translate(x + 12, y - 2);
+    if (working && !inspecting) {
+      // Wrench swing, with a spark now and then.
+      const a = fx.reducedMotion ? 0.3 : Math.sin(now * 14) * 0.6;
+      c.save();
+      c.translate(x + 6, y - 3);
       c.rotate(a);
+      c.strokeStyle = "#c9d1d9";
       c.lineWidth = 2.5;
-      line(c, 0, 0, 10, 0);
+      line(c, 0, 0, 11, 0);
       c.beginPath();
-      c.arc(11, 0, 3, 0, TAU);
+      c.arc(12, 0, 3, 0, TAU);
       c.stroke();
+      c.restore();
+      if (!fx.reducedMotion && now > this.nextSpark) {
+        this.nextSpark = now + 0.18;
+        const b = l.bays[game.job!.bay]!;
+        const bx = b.x + 8;
+        this.particles.push({ x: bx, y: y - 2, vx: 40 + Math.random() * 60, vy: -40 - Math.random() * 60, born: now, life: 0.35, size: 1.5, color: COLORS.close, kind: "spark" });
+      }
+    }
+    if (working && inspecting) {
+      // Scanner waves towards the bay.
+      c.strokeStyle = COLORS.scan;
+      c.lineWidth = 1.5;
+      c.fillStyle = COLORS.scan;
+      c.fillRect(x + 6, y - 4, 4, 6);
+      for (let k = 0; k < 3; k++) {
+        const ph = fx.reducedMotion ? k / 3 : (now * 2 + k / 3) % 1;
+        c.globalAlpha = 1 - ph;
+        c.beginPath();
+        c.arc(x + 9, y - 1, 4 + ph * 12, -0.6, 0.6);
+        c.stroke();
+      }
+      c.globalAlpha = 1;
     }
     c.restore();
   }
 
   private drawPopups(game: Game, l: Layout, now: number, fx: Fx): void {
     const c = this.ctx;
-    fx.popups = fx.popups.filter((p) => now - p.born < 1.2);
+    fx.popups = fx.popups.filter((p) => now - p.born < 1.4);
     for (const p of fx.popups) {
       const r = l.bays[p.bay];
       if (!r) continue;
       const age = now - p.born;
+      const rise = 1 - (1 - clamp(age / 1.4, 0, 1)) ** 3;
+      const pop = fx.reducedMotion ? 1 : age < 0.15 ? 0.6 + (age / 0.15) * 0.55 : age < 0.3 ? 1.15 - ((age - 0.15) / 0.15) * 0.15 : 1;
       c.save();
-      c.globalAlpha = clamp(1.4 - age * 1.2, 0, 1);
-      c.font = `600 ${clamp(r.h * 0.22, 15, 20)}px "IBM Plex Sans", system-ui, sans-serif`;
+      c.globalAlpha = clamp((1.4 - age) / 0.4, 0, 1);
+      const T = trendRect(r);
+      c.translate(T.x + T.w / 2, T.y + T.h / 2 - (fx.reducedMotion ? 0 : rise * 26));
+      c.scale(pop, pop);
+      c.font = `700 ${clamp(r.h * 0.2, 15, 19)}px "IBM Plex Sans", system-ui, sans-serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      const x = r.x + r.w * 0.68;
-      const y = r.y + r.h * 0.62 - age * 22;
-      c.lineWidth = 4;
+      c.lineWidth = 5;
+      c.lineJoin = "round";
       c.strokeStyle = COLORS.bg;
-      c.strokeText(p.text, x, y);
+      c.strokeText(p.text, 0, 0);
       c.fillStyle = p.color;
-      c.fillText(p.text, x, y);
+      c.fillText(p.text, 0, 0);
       c.restore();
     }
     void game;
@@ -574,10 +863,13 @@ export class Renderer {
     const r = l.bays[0]!;
     const w = Math.min(this.width - 40, 340);
     const x = (this.width - w) / 2;
-    const y = r.y + 4;
+    const inP = clamp(age / 0.3, 0, 1);
+    const outP = clamp((2.4 - age) / 0.3, 0, 1);
+    const slide = (1 - (1 - inP) ** 3) * outP;
+    const y = r.y - 30 + 34 * slide;
     c.save();
-    c.globalAlpha = clamp(Math.min(age * 4, (2.2 - age) * 3), 0, 1);
-    c.fillStyle = "rgba(20, 23, 27, 0.92)";
+    c.globalAlpha = Math.min(inP, outP);
+    c.fillStyle = "rgba(20, 23, 27, 0.94)";
     roundRect(c, x, y, w, 40, 10);
     c.fill();
     c.strokeStyle = COLORS.amber;
@@ -591,6 +883,29 @@ export class Renderer {
     c.fillText(text, this.width / 2, y + 20);
     c.restore();
   }
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  born: number;
+  life: number;
+  size: number;
+  color: string;
+  kind: "spark" | "smoke" | "ring";
+}
+
+/** Where the machine drawing sits in a bay. */
+function machineBox(r: Rect): { cx: number; cy: number; size: number } {
+  const size = Math.min(r.h * 0.62, r.w * 0.3);
+  return { cx: r.x + 16 + size * 0.62, cy: r.y + r.h / 2 + 8, size };
+}
+
+/** The trend panel on the right half of a bay. */
+export function trendRect(r: Rect): Rect {
+  return { x: r.x + r.w * 0.47, y: r.y + 30, w: r.w * 0.53 - 12, h: r.h - 40 };
 }
 
 

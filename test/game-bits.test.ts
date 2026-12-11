@@ -44,7 +44,7 @@ describe("ranks", () => {
 describe("tuning targets", () => {
   const seeds = Array.from({ length: 40 }, (_, i) => hashSeed(`fixwindow:target:${i}`));
   const mean = (bot: keyof typeof BOTS) => seeds.reduce((s, seed) => s + playBot(seed, BOTS[bot]).value, 0) / seeds.length;
-  const m = { failureOnly: mean("failureOnly"), spammer: mean("spammer"), waiter: mean("waiter"), inspector: mean("inspector") };
+  const m = { failureOnly: mean("failureOnly"), spammer: mean("spammer"), waiter: mean("waiter"), inspector: mean("inspector"), monitor: mean("monitor") };
 
   it("timer tapping scores clearly worse than waiting for signs", () => {
     expect(m.spammer).toBeLessThan(m.waiter * 0.7);
@@ -52,8 +52,13 @@ describe("tuning targets", () => {
   it("fixing only after breakdowns lands in the bottom rank", () => {
     expect(rankFor(m.failureOnly)).toBe("Run to failure");
   });
-  it("inspecting scores best, but only slightly", () => {
+  it("blind scanning helps a little", () => {
     expect(m.inspector).toBeGreaterThan(m.waiter);
     expect(m.inspector).toBeLessThan(m.waiter * 1.15);
+  });
+  it("watching the trend lines scores best, by a clear margin", () => {
+    expect(m.monitor).toBeGreaterThan(m.waiter * 1.08);
+    expect(m.monitor).toBeGreaterThan(m.inspector);
+    expect(rankFor(m.monitor)).toBe("Reliability lead");
   });
 });

@@ -45,13 +45,20 @@
     <section id="menu" class="panel">
       <p class="kicker" id="menu-day"></p>
       <h1>Fix Window</h1>
-      <p class="tag">Fix each machine after it warns you and before it breaks.</p>
-      <ul class="rules" id="rules">
+      <p class="tag">Five machines, one technician, 90 seconds. Fix each machine after its fault starts and before it breaks.</p>
+      <ul class="controls">
         <li><b>Tap</b> a machine to send the technician to fix it.</li>
-        <li><b>Press and hold</b> to inspect. A scan finds faults before you can see them.</li>
-        <li>Too early wastes good parts. Too late, it breaks down and shakes its neighbours.</li>
-        <li>Your score is value: output earned minus parts spent.</li>
+        <li><b>Press and hold</b> half a second to scan it first.</li>
       </ul>
+      <h2 class="sub">Read the line on the right</h2>
+      <ol class="ladder">
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln flat" d="M2 24L12 23L22 24L32 23L42 24L52 23L62 24"/></svg><div><b>Flat along the bottom</b> Healthy. Leave it. Fixing now is <b class="c-too">too early</b>: 60 parts wasted, and the work can start a new fault.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln creep" d="M2 24L22 24L34 22L46 19L56 17L62 15"/></svg><div><b>Creeping up, no warning yet</b> A fault has started. A scan confirms it. Fix now for an <b class="c-early">early catch</b>: 40 parts, back in 1.5 s.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln warn" d="M2 23L18 21L32 17L46 13L62 10"/></svg><div><b>Over the amber line, WARNING</b> Fix for a <b class="c-good">good catch</b>: 60 parts, 1.5 s.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln crit" d="M2 20L18 16L32 12L46 8L62 4"/></svg><div><b>Over the red line, CRITICAL</b> It shakes. Fix for a <b class="c-close">close call</b>: 120 parts, 3 s down.</div></li>
+        <li><svg class="spark" viewBox="0 0 64 28" aria-hidden="true"><path class="lim-r" d="M2 7H62"/><path class="lim-a" d="M2 13H62"/><path class="ln down" d="M2 14L22 8L36 5L38 25L62 25"/></svg><div><b>DOWN</b> A <b class="c-brk">breakdown</b>: 300 parts, 5 s down, and the machines next to it wear twice as fast for 6 s.</div></li>
+      </ol>
+      <p class="note">From first creep to breakdown takes 7 to 14 seconds, and less after the 60 s mark. A scan takes about a second. A WARNING with a flat line can be a false alarm (from 30 s): scan it before you fix it. Your score is value: each running machine earns 10 a second, minus parts.</p>
       <p class="played" id="menu-played" hidden></p>
       <div class="actions">
         <button id="start" class="btn" type="button">Start shift</button>
@@ -98,9 +105,9 @@
       </div>
       <button id="how" class="link-btn" type="button" aria-expanded="false" aria-controls="how-text">How it works</button>
       <div id="how-text" class="how" hidden>
-        <p>Every machine wears out on a hidden curve. A fault starts at P, gets visible, then loud, then the machine breaks at F.</p>
-        <p><b class="c-early">Early catch</b> during faint signs a scan shows: 40 parts. <b class="c-good">Good catch</b> on visible signs: 60. <b class="c-close">Close call</b> on loud signs: 120 and 3 s down. <b class="c-too">Too early</b> on a healthy machine: 60, and sometimes a new fault slips in. <b class="c-brk">Breakdown</b>: 300, 5 s repair, and the machines next to it wear twice as fast for 6 s.</p>
-        <p>Each running machine earns 10 a second. From 30 s, a machine can show a warning with nothing wrong: a scan tells you. Three machines down at once trips the plant and ends the shift.</p>
+        <p>Every machine wears out on a hidden curve. A fault starts at P, the reading creeps up, then crosses the amber line (WARNING), then the red line (CRITICAL), and the machine breaks at F.</p>
+        <p><b class="c-early">Early catch</b> while only the reading or a scan shows it: 40 parts. <b class="c-good">Good catch</b> after the warning: 60. <b class="c-close">Close call</b> once critical: 120 and 3 s down. <b class="c-too">Too early</b> on a healthy machine: 60, and sometimes the work starts a new fault. <b class="c-brk">Breakdown</b>: 300, 5 s repair, and the machines next to it wear twice as fast for 6 s.</p>
+        <p>Each running machine earns 10 a second. From 30 s, a machine can show a warning with nothing wrong; its reading stays flat, and a scan tells you. Three machines down at once trips the plant and ends the shift.</p>
       </div>
       <pre class="share-preview" id="share-preview"></pre>
     </section>

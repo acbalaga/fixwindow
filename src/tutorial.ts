@@ -18,14 +18,14 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    text: "This pump is running fine. Tap it to fix it anyway.",
+    text: "This pump is fine: its reading on the right is flat along the bottom. Tap it to fix it anyway.",
     point: 0,
     allow: { bay: 0, type: "fix" },
     until: (e) => e.type === "fix",
   },
   { text: "Too early. It was fine, and you threw away a good bearing.", point: null, allow: null, after: 3 },
   {
-    text: "Now it's warning you. See the ring around the shaft? Tap it.",
+    text: "Now its reading has crossed the amber line and it says WARNING. Tap it.",
     point: 0,
     allow: { bay: 0, type: "fix" },
     enter: (g) => g.setDefect(0, 0.45, 0.7),
@@ -33,7 +33,7 @@ const STEPS: Step[] = [
   },
   { text: "Good catch. You fixed it inside the window.", point: null, allow: null, after: 3 },
   {
-    text: "Watch the middle pump. Leave it alone this time.",
+    text: "Watch the middle pump. Its reading climbs past amber, then red, and then it breaks. Leave it alone.",
     point: 1,
     allow: null,
     enter: (g) => g.setDefect(1, 0.3),
@@ -46,10 +46,10 @@ const STEPS: Step[] = [
     until: (e) => e.type === "restart" && e.bay === 1,
   },
   {
-    text: "Something is starting in the gearbox, too faint to see. Press and hold it to scan.",
+    text: "The gearbox reading is creeping up, but there's no warning yet. Press and hold the gearbox to scan it.",
     point: 2,
     allow: { bay: 2, type: "inspect" },
-    enter: (g) => g.setDefect(2, 0.15, 0.15),
+    enter: (g) => g.setDefect(2, 0.2, 0.33),
     until: (e) => e.type === "inspect",
   },
   {
@@ -58,7 +58,7 @@ const STEPS: Step[] = [
     allow: { bay: 2, type: "fix" },
     until: (e) => e.type === "fix",
   },
-  { text: "Early catch: the cheapest fix of all. That's the whole job.", point: null, allow: null, after: 3 },
+  { text: "Early catch: the cheapest fix of all. Watch the lines, scan the ones that creep, and fix them before the warning.", point: null, allow: null, after: 3 },
 ];
 
 export class Tutorial {

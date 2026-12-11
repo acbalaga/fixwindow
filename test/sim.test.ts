@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Game, LOUD_P, OUTCOMES, REVEAL_SECONDS, SHIFT_SECONDS, STEP, type GameEvent } from "../src/sim";
+import { Game, LOUD_P, OUTCOMES, REVEAL_SECONDS, SHIFT_SECONDS, STEP, TREND_BASE, trendLevel, type GameEvent } from "../src/sim";
 
 /** Step until a predicate holds or seconds run out, collecting events. */
 function run(g: Game, seconds: number, until?: (ev: GameEvent[]) => boolean): GameEvent[] {
@@ -174,5 +174,29 @@ describe("induced defects", () => {
     }
     expect(induced).toBeGreaterThan(2);
     expect(induced).toBeLessThan(20);
+  });
+});
+
+describe("condition-monitoring trend", () => {
+  it("stays near its baseline while healthy, rises with a fault, and drops to zero while stopped", () => {
+    const g = new Game(5, { scripted: true, falseAlarms: false, inducedDefects: false });
+    for (let k = 0; k < 120; k++) g.step();
+    const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(Math.abs(avg(g.machines[0]!.trend) - TREND_BASE)).toBeLessThan(0.02);
+    g.setDefect(0, 0.6, 0.6);
+    for (let k = 0; k < 120; k++) g.step();
+    expect(avg(g.machines[0]!.trend.slice(-10))).toBeGreaterThan(trendLevel(0.6) - 0.03);
+    g.tap(0);
+    for (let k = 0; k < 60; k++) g.step();
+    expect(g.machines[0]!.trend.at(-1)).toBe(0);
+  });
+  it("is the same for the same seed", () => {
+    const a = new Game(9);
+    const b = new Game(9);
+    for (let k = 0; k < 600; k++) {
+      a.step();
+      b.step();
+    }
+    expect(a.machines.map((m) => m.trend)).toEqual(b.machines.map((m) => m.trend));
   });
 });

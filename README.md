@@ -11,7 +11,9 @@ It is built on the P-F curve from reliability-centred maintenance: P is the poin
 
 - **Tap a machine** to send the technician to fix it. **Press and hold** (half a second) to scan it first. Keys work too: 1 to 5 fix, Shift + 1 to 5 scan, P or Esc pauses.
 - Each running machine earns output every second. A machine under repair or broken down earns nothing.
-- Signs grow over time: a faint one that only a scan shows, then a clear warning, then a loud critical alarm, then breakdown.
+- Each bay shows a live condition-monitoring reading (vibration, oil temperature, gas in oil or ripple) for the last six seconds, with an amber warning line and a red alarm line. A healthy machine reads flat along the bottom.
+- A fault builds gradually: the reading starts to creep up (only the trend and a scan show it), crosses the amber line (WARNING), crosses the red line (CRITICAL, the machine shakes), then the machine breaks down. The drawing's motion, the panel tint and the lamp's blink rate grow with it. From first creep to breakdown takes 7 to 14 seconds, about a quarter less after the 60 s mark.
+- A false alarm shows WARNING while the reading stays flat. A scan confirms it as a sensor glitch.
 - Where you fix it on the curve decides the result:
   - **Too early** (no fault yet): 60 in parts, 1.5 s down, and a 15% chance the work itself starts a new fault.
   - **Early catch** (found by a scan): 40 in parts, 1.5 s down.

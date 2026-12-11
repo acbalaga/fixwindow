@@ -2,7 +2,7 @@
  * Scripted players for tuning. They see only what a person sees (game.visible, the queue,
  * the technician's target), never the hidden wear, and decide a few times a second.
  */
-import { Game, STEP, type RunSummary, type Visible } from "./sim";
+import { Game, STEP, TREND_BASE, trendLevel, type RunSummary, type Visible } from "./sim";
 
 export type Bot = (game: Game, memory: Map<string, number>) => void;
 
@@ -74,10 +74,47 @@ export const inspector: Bot = (g, mem) => {
   g.inspect(pick);
 };
 
+/** Average of the last few trend readings, like an operator glancing at the line's right end. */
+function recent(g: Game, i: number, n = 8): number {
+  const t = g.machines[i]!.trend;
+  let sum = 0;
+  for (let k = t.length - n; k < t.length; k++) sum += t[k]!;
+  return sum / n;
+}
+
+/** Watches the trend lines: scans a machine whose reading creeps up, fixes what the scan or a
+ *  strong trend confirms, and ignores an alarm whose trend is flat. */
+export const monitor: Bot = (g, mem) => {
+  if (!idle(g)) return;
+  const urgent = showing(g, "loud", "broken")[0];
+  if (urgent !== undefined) return void g.tap(urgent);
+  const faint = showing(g, "faint")[0];
+  if (faint !== undefined) return void g.tap(faint);
+  for (const c of showing(g, "clear")) {
+    if (recent(g, c) > trendLevel(0.3)) return void g.tap(c);
+  }
+  // Highest creeping trend among machines that look healthy.
+  let pick = -1;
+  let best = TREND_BASE + 0.07;
+  for (let i = 0; i < g.bays; i++) {
+    if (g.visible(i) !== "healthy") continue;
+    const r = recent(g, i);
+    if (r > best) {
+      best = r;
+      pick = i;
+    }
+  }
+  if (pick < 0) return;
+  if (best > TREND_BASE + 0.16) return void g.tap(pick);
+  if (g.t - (mem.get(`seen${pick}`) ?? -99) < 3) return;
+  mem.set(`seen${pick}`, g.t);
+  g.inspect(pick);
+};
+
 /** Does nothing at all. */
 export const absent: Bot = () => {};
 
-export const BOTS = { absent, failureOnly, spammer, waiter, inspector };
+export const BOTS = { absent, failureOnly, spammer, waiter, inspector, monitor };
 
 export function playBot(seed: number, bot: Bot): RunSummary {
   const g = new Game(seed);

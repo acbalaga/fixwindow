@@ -30,6 +30,17 @@ export const FALSE_ALARM_FROM = 30;
 export const FALSE_ALARM_GAP = 20;
 export const FALSE_ALARM_SECONDS = 8;
 
+/** Condition monitoring: every machine streams one reading, sampled ten times a second. */
+export const TREND_EVERY_STEPS = 6;
+export const TREND_SAMPLES = 60;
+export const TREND_BASE = 0.14;
+export const TREND_GAIN = 0.76;
+export const TREND_NOISE = 0.06;
+/** The reading a fault of progress d produces, before sensor noise. 0..1. */
+export function trendLevel(d: number): number {
+  return TREND_BASE + TREND_GAIN * Math.pow(d, 1.3);
+}
+
 export type Kind = "pump" | "fan" | "gearbox" | "transformer" | "inverter";
 
 export interface MachineSpec {
@@ -38,14 +49,16 @@ export interface MachineSpec {
   wearsBy: string;
   /** Inspect-P to F, in wear seconds, before phase scaling. */
   window: number;
+  /** What its condition-monitoring trend shows. */
+  reads: string;
 }
 
 export const MACHINES: Record<Kind, MachineSpec> = {
-  pump: { kind: "pump", label: "Pump", wearsBy: "bearing wear", window: 10 },
-  fan: { kind: "fan", label: "Fan", wearsBy: "blade imbalance", window: 14 },
-  gearbox: { kind: "gearbox", label: "Gearbox", wearsBy: "gear tooth wear", window: 8 },
-  transformer: { kind: "transformer", label: "Transformer", wearsBy: "insulation breakdown", window: 7 },
-  inverter: { kind: "inverter", label: "Inverter", wearsBy: "capacitor ageing", window: 10 },
+  pump: { kind: "pump", label: "Pump", wearsBy: "bearing wear", window: 10, reads: "Vibration" },
+  fan: { kind: "fan", label: "Fan", wearsBy: "blade imbalance", window: 14, reads: "Vibration" },
+  gearbox: { kind: "gearbox", label: "Gearbox", wearsBy: "gear tooth wear", window: 8, reads: "Oil temp" },
+  transformer: { kind: "transformer", label: "Transformer", wearsBy: "insulation breakdown", window: 7, reads: "Gas in oil" },
+  inverter: { kind: "inverter", label: "Inverter", wearsBy: "capacitor ageing", window: 10, reads: "Ripple" },
 };
 
 export const PLANT: Kind[] = ["pump", "fan", "gearbox", "transformer", "inverter"];
@@ -100,6 +113,8 @@ export interface Machine {
   repairTotal: number;
   falseAlarmUntil: number;
   revealUntil: number;
+  /** What the last scan found, shown while the result is up. */
+  finding: "fault" | "healthy" | "glitch";
   shockUntil: number;
   /** Wear seconds run since the last fresh start, for "life used". */
   age: number;
@@ -107,6 +122,8 @@ export interface Machine {
   hold: number | null;
   /** The repair under way was too early and slipped in a new defect. */
   induced: boolean;
+  /** Last TREND_SAMPLES readings, oldest first, each 0..1. 0 while stopped. */
+  trend: number[];
   rng: Rng;
 }
 
@@ -180,6 +197,8 @@ export class Game {
   job: Job | null = null;
   queue: Job | null = null;
   private nextFalseAlarm: number;
+  private steps = 0;
+  private readonly noiseSeed: number;
   private readonly alarmRng: Rng;
   private readonly opts: Required<GameOptions>;
 
@@ -193,6 +212,7 @@ export class Game {
     };
     this.duration = this.opts.duration;
     this.alarmRng = mulberry32(seed ^ 0x51ed270b);
+    this.noiseSeed = (seed ^ 0x2c1b3c6d) >>> 0;
     this.nextFalseAlarm = FALSE_ALARM_FROM + range(this.alarmRng, 0, 8);
     this.techPos = (this.opts.kinds.length - 1) / 2;
     this.machines = this.opts.kinds.map((kind, i) => {
@@ -211,9 +231,11 @@ export class Game {
         repairTotal: 1,
         falseAlarmUntil: 0,
         revealUntil: 0,
+        finding: "healthy",
         shockUntil: 0,
         age: 0,
         hold: null,
+        trend: Array.from({ length: TREND_SAMPLES }, (_, k) => TREND_BASE + noise(this.noiseSeed, i, k - TREND_SAMPLES)),
         induced: false,
         rng,
       };
@@ -351,6 +373,9 @@ export class Game {
 
     this.stepFalseAlarms();
 
+    this.steps++;
+    if (this.steps % TREND_EVERY_STEPS === 0) this.sampleTrends();
+
     this.t += dt;
     if (this.machines.filter((m) => m.broken).length >= TRIP_COUNT) {
       this.ended = true;
@@ -432,6 +457,7 @@ export class Game {
         m.falseAlarmUntil = 0;
         finding = "glitch";
       }
+      m.finding = finding;
       events.push({ type: "inspect", bay: job.bay, finding });
       return;
     }
@@ -444,6 +470,8 @@ export class Game {
     m.age = 0;
     m.falseAlarmUntil = 0;
     m.shockUntil = 0;
+    // An old scan result no longer describes the rebuilt machine.
+    m.revealUntil = 0;
     if (this.opts.scripted) m.life = Infinity;
     else if (induced) m.life = range(m.rng, 2, 5);
     else {
@@ -460,6 +488,17 @@ export class Game {
       n.shockUntil = this.t + SHOCK_SECONDS;
       if (n.defect && n.d >= VISIBLE_P) n.d = Math.max(n.d, LOUD_P);
       events.push({ type: "shock", bay: j });
+    }
+  }
+
+  /** One reading per machine. A false alarm is an alarm-circuit glitch, so the trend stays flat. */
+  private sampleTrends(): void {
+    const tick = this.steps / TREND_EVERY_STEPS;
+    for (let i = 0; i < this.bays; i++) {
+      const m = this.machines[i]!;
+      const level = m.repairing || m.broken ? 0 : (m.defect ? trendLevel(m.d) : TREND_BASE) + noise(this.noiseSeed, i, tick);
+      m.trend.push(Math.min(1, Math.max(0, level)));
+      if (m.trend.length > TREND_SAMPLES) m.trend.shift();
     }
   }
 
@@ -504,4 +543,17 @@ export class Game {
       seconds: Math.min(this.duration, Math.round(this.t * 10) / 10),
     };
   }
+}
+
+/** Sensor noise in [-TREND_NOISE, TREND_NOISE], fixed by seed, bay and sample, independent of play. */
+function noise(seed: number, bay: number, tick: number): number {
+  let h = Math.imul(seed ^ Math.imul(bay + 1, 0x85ebca6b), 0xc2b2ae35) ^ Math.imul(tick + 0x9e37, 0x27d4eb2f);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h ^= h >>> 13;
+  const u = (h >>> 0) / 4294967296;
+  // Sum of two for a softer, more sensor-like spread.
+  let k = Math.imul(h ^ (h >>> 16), 0x297a2d39);
+  k ^= k >>> 15;
+  const v = (k >>> 0) / 4294967296;
+  return (u + v - 1) * TREND_NOISE;
 }

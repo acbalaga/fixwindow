@@ -117,6 +117,7 @@ function beginShift(): void {
   sfx.unlock();
   official = loadDaily() === null;
   game = new Game(dailySeed);
+  renderer.reset();
   tutorial = null;
   if (official) saveDaily({ run: game.summary(), final: false });
   mode = "playing";
@@ -137,6 +138,7 @@ function beginTutorial(): void {
   sfx.unlock();
   tutorial = new Tutorial();
   game = tutorial.game;
+  renderer.reset();
   mode = "tutorial";
   fx.popups = [];
   shownVisible = [];
