@@ -271,7 +271,7 @@ export class Game {
     return Math.max(0, this.duration - this.t);
   }
   get value(): number {
-    return Math.floor(this.output) - this.parts;
+    return Math.floor(this.output + 1e-6) - this.parts;
   }
   get phase(): Phase {
     return phaseAt(this.t);
@@ -555,7 +555,7 @@ export class Game {
     const lifeUsed = n ? (100 * this.fixes.reduce((s, f) => s + f.lifeUsed, 0)) / n : 0;
     return {
       value: this.value,
-      output: Math.floor(this.output),
+      output: Math.floor(this.output + 1e-6),
       parts: this.parts,
       uptime: Math.round((100 * this.upSeconds) / (this.bays * this.duration)),
       breakdowns: this.fixes.filter((f) => f.outcome === "breakdown").length,

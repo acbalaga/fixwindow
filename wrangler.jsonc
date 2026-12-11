@@ -6,9 +6,10 @@
   "assets": {
     "directory": "./dist"
   },
-  // The workers.dev address and per-branch preview URLs stay on for testing.
-  "workers_dev": true,
-  "preview_urls": true,
+  // Fred's call (11 Dec 2026): no workers.dev address and no preview URLs, so the game
+  // is only reachable at its own subdomain.
+  "workers_dev": false,
+  "preview_urls": false,
   // The live address. On the first deploy Cloudflare attaches this subdomain of acbalaga.dev,
   // which must already be a zone in the same Cloudflare account.
   "routes": [{ "pattern": "fixwindow.acbalaga.dev", "custom_domain": true }],

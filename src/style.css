@@ -180,7 +180,9 @@ a {
   font: inherit;
   font-size: 15px;
   text-decoration: underline;
-  padding: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 12px;
   cursor: pointer;
 }
 
@@ -392,9 +394,15 @@ h2.sub {
 }
 .foot {
   margin-top: auto;
-  padding-top: 20px;
+  padding-top: 8px;
   font-size: 13px;
   color: var(--muted);
+}
+.foot a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 12px 4px;
+  line-height: 20px;
 }
 
 .result .big {

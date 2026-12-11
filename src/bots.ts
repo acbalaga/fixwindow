@@ -2,7 +2,7 @@
  * Scripted players for tuning. They see only what a person sees (game.visible, the queue,
  * the technician's target), never the hidden wear, and decide a few times a second.
  */
-import { Game, STEP, TREND_BASE, trendLevel, type RunSummary, type Visible, physicalSign } from "./sim";
+import { Game, MACHINES, PHASES, STEP, TREND_BASE, trendLevel, type RunSummary, type Visible, physicalSign } from "./sim";
 
 export type Bot = (game: Game, memory: Map<string, number>) => void;
 
@@ -117,6 +117,56 @@ export const monitor: Bot = (g, mem) => {
   mem.set(`seen${pick}`, g.t);
   g.inspect(pick);
 };
+
+// The three maintenance strategies Fred's release gate compares. They are deliberately pure:
+// none of them reacts to warnings or trend lines, only to what its own rule allows.
+
+/** The shortest P-F interval in a shift, in seconds: the shortest window in the ageing phase. */
+export const SHORTEST_PF = Math.min(...Object.values(MACHINES).map((m) => m.window)) * Math.min(...PHASES.map((p) => p.windowScale));
+
+/** (a) Condition-based: inspects every bay in turn, faster than the shortest P-F interval, and
+ *  fixes only what an inspection finds (and anything that has already broken). */
+export function intervalInspection(period: number): Bot {
+  return (g, mem) => {
+    if (!idle(g)) return;
+    const broken = showing(g, "broken")[0];
+    if (broken !== undefined) return void g.tap(broken);
+    for (let i = 0; i < g.bays; i++) {
+      const m = g.machines[i]!;
+      if (g.revealed(i) && m.finding === "fault" && !m.repairing) return void g.tap(i);
+    }
+    let pick = -1;
+    let oldest = Infinity;
+    for (let i = 0; i < g.bays; i++) {
+      if (g.visible(i) === "repair") continue;
+      const seen = mem.get(`seen${i}`) ?? -99;
+      if (seen < oldest) {
+        oldest = seen;
+        pick = i;
+      }
+    }
+    if (pick < 0 || g.t - oldest < period) return;
+    mem.set(`seen${pick}`, g.t);
+    g.inspect(pick);
+  };
+}
+
+/** (c) Time-based: replaces each bay on a fixed schedule whatever its condition, and fixes breakdowns. */
+export function fixedSchedule(period: number): Bot {
+  return (g, mem) => {
+    if (!idle(g)) return;
+    const broken = showing(g, "broken")[0];
+    if (broken !== undefined) return void g.tap(broken);
+    for (let i = 0; i < g.bays; i++) {
+      // Staggered start so the bays don't all come due at once.
+      const due = mem.get(`due${i}`) ?? (period * (i + 1)) / g.bays;
+      if (g.t >= due && g.visible(i) !== "repair") {
+        mem.set(`due${i}`, g.t + period);
+        return void g.tap(i);
+      }
+    }
+  };
+}
 
 /** Does nothing at all. */
 export const absent: Bot = () => {};
