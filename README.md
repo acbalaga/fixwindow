@@ -96,9 +96,9 @@ Please report problems privately. See [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-The code has no open-source licence yet, so normal copyright applies: you can read it, but ask before reusing it.
+The code is under the [MIT License](LICENSE).
 
-The Sofia Sans fonts (Copyright 2019 The Sofia Sans Project Authors) are under the [SIL Open Font License 1.1](public/fonts/OFL-Sofia-Sans.txt). They were cut down to Latin characters and single weights.
+The Sofia Sans fonts are separate (Copyright 2019 The Sofia Sans Project Authors), under the [SIL Open Font License 1.1](public/fonts/OFL-Sofia-Sans.txt). They were cut down to Latin characters and single weights.
 
 ---
 

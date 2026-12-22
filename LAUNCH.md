@@ -29,4 +29,4 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 - [x] **Extra public addresses.** Off, on Fred's call: `workers_dev` and `preview_urls` are `false`, so only `fix.acbalaga.dev` serves the game.
 - [x] **Home screen icon.** PNG icons at 180 (iPhone), 192 and 512 px, plus maskable 192 and 512 for Android, linked in the head and manifest.
 - [ ] **acbalaga.dev index.** The index site doesn't list Fix Window yet. That's your step once it's live.
-- [ ] **Repo visibility.** Private until Fred opens it. First: pick a licence, turn on private vulnerability reporting (SECURITY.md points to it), and decide about the git history. Older commits of `test/content.test.ts` list plant site and company names. They are out of the current files, but opening the repo as it is publishes the history too.
+- [ ] **Repo visibility.** Private until Fred opens it. Code licence is MIT and the git history stays as it is (Fred, 22 Dec 2026). Turn on private vulnerability reporting when it opens, because SECURITY.md points to it.
