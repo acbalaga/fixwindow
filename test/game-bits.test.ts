@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOTS, playBot } from "../src/bots";
-import { dayNumber, manilaDate } from "../src/daily";
+import { dayNumber, manilaDate, parseDaily } from "../src/daily";
 import { rankFor, RANKS } from "../src/rank";
 import { hashSeed } from "../src/rng";
 import { shareText } from "../src/share";
@@ -61,5 +61,18 @@ describe("tuning targets", () => {
     expect(m.monitor).toBeGreaterThan(m.waiter * 1.08);
     expect(m.monitor).toBeGreaterThan(m.inspector);
     expect(rankFor(m.monitor)).toBe("Reliability lead");
+  });
+});
+
+describe("saved shift", () => {
+  const run = playBot(1, BOTS.monitor);
+  it("reads back what the game saved", () => {
+    expect(parseDaily(JSON.stringify({ run, final: true }))?.run.value).toBe(run.value);
+  });
+  it("ignores broken, old or edited records", () => {
+    const bad = [null, "", "{oops", "null", "7", "{}", '{"final":true}'];
+    for (const b of bad) expect(parseDaily(b)).toBeNull();
+    for (const edit of [{ outcomes: undefined }, { outcomes: ["constructor"] }, { outcomes: "good" }, { value: "9999" }, { uptime: null }, { tripped: "no" }])
+      expect(parseDaily(JSON.stringify({ run: { ...run, ...edit }, final: true }))).toBeNull();
   });
 });

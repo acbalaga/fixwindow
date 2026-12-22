@@ -1,5 +1,7 @@
 # Release gate: Fix Window v1
 
+> This is the record for v1 (2D plant). The 3D plant and the lessons came later. CI runs the browser and Lighthouse checks again on each pull request, and the sign screenshots in `docs/gate/` show the v1 drawings.
+
 Fred's base gate and Fix Window v1 gate, checked on 11 Dec 2026. Browser checks run in GitHub Actions (`.github/workflows/gate.yml`) on every pull request and on `main`. Their numbers are in the run's annotations (open the run, then the "gate" job summary).
 
 Evidence run: [gate run 48756271331](https://github.com/acbalaga/fixwindow/actions/runs/48756271331), commit bb6228b on branch `gate-fixes`, after the one-thumb layout change.

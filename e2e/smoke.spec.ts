@@ -34,6 +34,50 @@ async function checkLayout(page: Page, panel: string | null) {
   }
 }
 
+test("a lesson: move the slider, answer the question, keep the progress", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Learn the P-F curve" }).click();
+  await checkLayout(page, "lessons");
+  await page.getByRole("button", { name: "What the P-F curve is" }).click();
+  await checkLayout(page, "lesson");
+  const slider = page.getByRole("slider");
+  await slider.fill("100");
+  await expect.poll(async () => (await peek(page)).visible[0]).toBe("broken");
+  await slider.fill("10");
+  await expect.poll(async () => (await peek(page)).visible[0]).toBe("healthy");
+  await page.getByRole("button", { name: "Past F, it has failed" }).click();
+  await expect(page.locator(".quiz .readout")).toContainText("Not quite");
+  await page.getByRole("button", { name: "Between P and F" }).click();
+  await expect(page.locator(".quiz .readout")).toContainText("Right");
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: "Next lesson" }).click();
+    await checkLayout(page, "lesson");
+  }
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.locator(".num.ok")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Start shift" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("without WebGL2 the plain plant still plays", async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
+      return a[0] === "webgl2" ? null : get.apply(this, a);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+    localStorage.setItem("fixwindow:tutorial-done", "1");
+  });
+  await page.goto("/");
+  await expect.poll(async () => ((await peek(page)) as Peek & { plant: string }).plant).toBe("flat");
+  await page.getByRole("button", { name: "Start shift" }).click();
+  const c = centre((await peek(page)).bays[1]!);
+  await page.touchscreen.tap(c.x, c.y);
+  await expect.poll(async () => (await peek(page)).visible[1]).toBe("repair");
+});
+
 test("tutorial, a full shift at phone width, and a share line", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -58,6 +102,19 @@ test("tutorial, a full shift at phone width, and a share line", async ({ page })
   await page.getByRole("button", { name: "Start shift" }).click();
   await expect(page.locator("#hud")).toBeVisible();
   await checkLayout(page, null);
+
+  // Scan every machine once: each kind draws its own scan, and the shift must keep running.
+  for (let i = 0; i < 5; i++) {
+    const c = centre((await peek(page)).bays[i]!);
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    await page.waitForTimeout(900);
+  }
+  const before = (await peek(page)).remaining;
+  await page.waitForTimeout(1_000);
+  expect((await peek(page)).remaining).toBeLessThan(before);
 
   // Play like a careful player: fix whatever shows a sign, hold to scan now and then.
   const started = Date.now();

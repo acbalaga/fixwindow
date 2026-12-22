@@ -34,6 +34,8 @@ test("gate: full play loop", async ({ page }, info) => {
   const messages: string[] = [];
   page.on("pageerror", (e) => messages.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
+    // Chromium logs this about the test's own screenshots reading the WebGL canvas, not about the game.
+    if (m.text().includes("GPU stall due to ReadPixels")) return;
     if (m.type() === "error" || m.type() === "warning") messages.push(`${m.type()}: ${m.text()}`);
   });
   const name = info.project.name;
@@ -46,6 +48,16 @@ test("gate: full play loop", async ({ page }, info) => {
   await noSidewaysScroll(page);
   seen.menu = await targets(page);
   await shot("1-menu");
+
+  await page.getByRole("button", { name: "Learn the P-F curve" }).click();
+  await noSidewaysScroll(page);
+  seen.lessons = await targets(page);
+  await page.getByRole("button", { name: "What the P-F curve is" }).click();
+  await noSidewaysScroll(page);
+  seen.lesson = await targets(page);
+  await shot("1b-lesson");
+  await page.getByRole("button", { name: "All lessons" }).click();
+  await page.getByRole("button", { name: "Back to menu" }).click();
 
   await page.getByRole("button", { name: "Start shift" }).click();
   await expect(page.locator("#coach")).toBeVisible();
