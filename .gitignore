@@ -9,3 +9,5 @@ dist/
 coverage/
 test-results/
 playwright-report/
+# Local list of site and company names for test/content.test.ts
+test/private-words.txt

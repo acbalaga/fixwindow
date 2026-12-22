@@ -78,6 +78,7 @@ a {
   outline-offset: 2px;
 }
 
+#scene,
 #plant {
   position: fixed;
   left: 0;
@@ -104,7 +105,7 @@ a {
   display: flex;
   flex-direction: column;
   padding: env(safe-area-inset-top) 10px 0;
-  background: linear-gradient(var(--bg) 85%, transparent);
+  background: linear-gradient(rgba(20, 23, 27, 0.7), rgba(20, 23, 27, 0.5) 65%, transparent);
   pointer-events: none;
 }
 .board {
@@ -134,7 +135,7 @@ a {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: #c3c9cf;
 }
 .stat span {
   font-family: var(--mono);
@@ -184,7 +185,8 @@ a {
   display: flex;
   flex-direction: column;
   padding: env(safe-area-inset-top) 14px 0;
-  background: var(--panel);
+  /* Slightly see-through for the same reason as .sheet: a solid panel can blank the 3D canvas. */
+  background: rgba(30, 34, 39, 0.97);
   border-bottom: 1px solid var(--line);
 }
 .coach p {
@@ -244,7 +246,7 @@ h2:not(.sub) {
 }
 h1 {
   margin-top: 4px;
-  font-size: 76px;
+  font-size: 72px;
 }
 h2:not(.sub) {
   font-size: 44px;
@@ -254,19 +256,6 @@ h2:not(.sub) {
   font-size: 17px;
   line-height: 1.45;
   color: var(--muted);
-}
-.rules {
-  text-align: left;
-  margin: 0 0 18px;
-  padding: 14px 16px 14px 32px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  font-size: 15px;
-  line-height: 1.5;
-}
-.rules li + li {
-  margin-top: 6px;
 }
 .controls {
   list-style: none;
@@ -543,4 +532,240 @@ h2.sub {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* The menu and the ready screen open onto the running plant. */
+#menu,
+#ready {
+  background: linear-gradient(transparent calc(var(--zone, 40vh) - 70px), rgba(20, 23, 27, 0.96) calc(var(--zone, 40vh) + 10px));
+}
+#menu {
+  padding-top: calc(var(--zone, 40vh) - 8px);
+  /* Scrolls with the text, so it never runs over the plant without a backing. */
+  background-attachment: local;
+}
+.btn.wide {
+  flex: none;
+  width: 100%;
+  margin: 0 0 16px;
+}
+
+/* Lessons */
+#lessons {
+  background: rgba(20, 23, 27, 0.985);
+}
+/* One-thumb rule: the heading fills the top 40%, so every row starts within reach. */
+.lessons-head {
+  flex: none;
+  min-height: calc(var(--zone, 40vh) - 28px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.lessons {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.lesson-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font: 400 16px/1.3 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.lesson-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.num {
+  flex: none;
+  width: 34px;
+  font: 800 30px/1 var(--display);
+  color: var(--amber);
+  text-align: center;
+}
+.num.ok {
+  color: var(--good);
+  font: 700 22px/1 var(--sans);
+}
+.sheet {
+  top: var(--zone, 40vh);
+  padding: 4px 20px calc(env(safe-area-inset-bottom) + 20px);
+  /* Not fully opaque on purpose: Chromium can drop a WebGL canvas that a solid panel partly covers. */
+  background: rgba(20, 23, 27, 0.985);
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.sheet h2:not(.sub) {
+  font-size: 36px;
+  line-height: 0.95;
+}
+.panel h2:focus-visible {
+  outline: none;
+}
+.sheet h3,
+.quiz h3 {
+  margin: 16px 0 6px;
+  font-size: 16px;
+}
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sheet-top .played {
+  margin: 0;
+}
+.body {
+  margin: 6px 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.fig {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.slide span {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.slider {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--amber);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.readout {
+  margin: 4px 0 0;
+  min-height: 3em;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.clues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clues li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.clues li + li {
+  border-top: 1px solid var(--line);
+}
+.clues b {
+  font-weight: 400;
+}
+.clues span {
+  text-align: right;
+}
+.clues .on {
+  color: var(--text);
+}
+.clues .on b {
+  font-weight: 700;
+  color: var(--amber);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.chip,
+.option {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.35 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.chips + .readout {
+  margin-top: 10px;
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: #17120a;
+  font-weight: 700;
+}
+.option {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.option.right {
+  border-color: var(--good);
+  box-shadow: inset 0 0 0 1px var(--good);
+}
+.option.wrong {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+.takeaway {
+  margin: 14px 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.fig table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.fig th {
+  padding: 4px 8px 6px 0;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+}
+.fig td {
+  padding: 7px 8px 7px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.small {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+ul.small {
+  margin: 0;
+  padding-left: 18px;
+}
+.fig > h3:first-child {
+  margin-top: 0;
 }

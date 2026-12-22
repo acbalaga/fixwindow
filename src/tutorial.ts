@@ -18,14 +18,14 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    text: "This pump is fine: its reading on the right is flat along the bottom. Tap it to fix it anyway.",
+    text: "This pump is fine: the line on its card is flat along the bottom. Tap it to fix it anyway.",
     point: 0,
     allow: { bay: 0, type: "fix" },
     until: (e) => e.type === "fix",
   },
   { text: "Too early. It was fine, and you threw away a good bearing.", point: null, allow: null, after: 3 },
   {
-    text: "Now its reading has crossed the amber line and it says WARNING. Tap it.",
+    text: "Now its line has crossed the amber line and it says WARNING. Tap it.",
     point: 0,
     allow: { bay: 0, type: "fix" },
     enter: (g) => g.setDefect(0, 0.45, 0.7),
@@ -33,20 +33,20 @@ const STEPS: Step[] = [
   },
   { text: "Good catch. You fixed it inside the window.", point: null, allow: null, after: 3 },
   {
-    text: "Watch the middle pump. Its reading climbs past amber, then red, and then it breaks. Leave it alone.",
+    text: "Watch pump 2, across the walkway. Its line climbs past amber, then red, and then it breaks. Leave it alone.",
     point: 1,
     allow: null,
     enter: (g) => g.setDefect(1, 0.3),
     until: (e) => e.type === "breakdown",
   },
   {
-    text: "Breakdown. Tap to repair it. Repairs after a breakdown take longer, and it shook the machines next to it.",
+    text: "Breakdown. Tap to repair it. Repairs after a breakdown take longer, and it shook the machines nearest to it.",
     point: 1,
     allow: { bay: 1, type: "fix" },
     until: (e) => e.type === "restart" && e.bay === 1,
   },
   {
-    text: "The gearbox reading is creeping up, but there's no warning yet. Press and hold the gearbox to scan it.",
+    text: "The gearbox line is creeping up, but there's no warning yet. Press and hold the gearbox to scan it.",
     point: 2,
     allow: { bay: 2, type: "inspect" },
     enter: (g) => g.setDefect(2, 0.2, 0.33),
@@ -60,7 +60,7 @@ const STEPS: Step[] = [
   },
   { text: "Early catch. At 40 parts, that is the cheapest fix there is.", point: null, allow: null, after: 2.5 },
   {
-    text: "The pump reads flat, but it's dripping underneath. Some faults show on the machine before the sensors catch them. Press and hold the pump to scan it.",
+    text: "Pump 1 reads flat, but it's dripping underneath. Some faults show on the machine before the sensors catch them. Press and hold the pump to scan it.",
     point: 0,
     allow: { bay: 0, type: "inspect" },
     enter: (g) => g.setDefect(0, 0.32, 0.36, "physical"),

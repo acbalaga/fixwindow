@@ -36,7 +36,6 @@ export const TREND_SAMPLES = 60;
 export const TREND_BASE = 0.14;
 export const TREND_GAIN = 0.76;
 export const TREND_NOISE = 0.06;
-/** The reading a fault of progress d produces, before sensor noise. 0..1. */
 /** Share of faults the sensors miss early: they show on the machine itself (a leak, sparks, smoke,
  *  a wobble) and only reach the reading late. */
 export const PHYSICAL_SHARE = 0.35;
@@ -53,6 +52,7 @@ export function physicalSign(m: { defect: boolean; broken: boolean; repairing: b
   return Math.max(0, Math.min(1, (m.d - PHYSICAL_FROM) / (1 - PHYSICAL_FROM)));
 }
 
+/** The reading a fault of progress d produces, before sensor noise. 0..1. */
 export function trendLevel(d: number): number {
   return TREND_BASE + TREND_GAIN * Math.pow(d, 1.3);
 }
@@ -544,6 +544,17 @@ export class Game {
     m.d = d;
     m.win = m.spec.window;
     m.hold = hold;
+  }
+
+  /** Lessons only: show a machine at one point of its life. null is healthy, 1 is broken down. */
+  pose(bay: number, d: number | null, mode: FaultMode = "sensor"): void {
+    const m = this.machines[bay]!;
+    if (m.broken !== (d !== null && d >= 1)) m.brokenAt = this.t;
+    m.broken = d !== null && d >= 1;
+    m.defect = d !== null;
+    m.d = d ?? 0;
+    m.mode = mode;
+    m.hold = m.d;
   }
 
   setHold(bay: number, hold: number | null): void {

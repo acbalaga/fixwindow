@@ -1,17 +1,20 @@
 import "./style.css";
 import { Sfx } from "./audio";
-import { dayNumber, manilaDate } from "./daily";
+import { dayNumber, manilaDate, parseDaily, type DailyRecord } from "./daily";
+import { Learn } from "./learn";
+import { parseDone } from "./lessons";
 import { drawCurve, OUTCOME_COLOR } from "./plot";
 import { quipFor, rankFor } from "./rank";
 import { bayAt, COLORS, layout, Renderer, spoken, type Fx, type Layout } from "./render";
 import { hashSeed } from "./rng";
+import type { Scene } from "./scene";
 import { SQUARE, shareText } from "./share";
 import { Game, OUTCOMES, STEP, type GameEvent, type JobType, type RunSummary, type Visible } from "./sim";
 import { Tutorial } from "./tutorial";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-type Mode = "menu" | "tutorial" | "ready" | "playing" | "paused" | "result";
+type Mode = "menu" | "tutorial" | "ready" | "playing" | "paused" | "result" | "lessons" | "lesson";
 
 const HOLD_SECONDS = 0.5;
 const today = manilaDate(new Date());
@@ -21,12 +24,9 @@ const KEY = {
   day: `fixwindow:${today}`,
   tutorial: "fixwindow:tutorial-done",
   muted: "fixwindow:muted",
+  lessons: "fixwindow:lessons",
 };
 
-interface DailyRecord {
-  run: RunSummary;
-  final: boolean;
-}
 const store = {
   get(key: string): string | null {
     try {
@@ -43,22 +43,15 @@ const store = {
     }
   },
 };
-function loadDaily(): DailyRecord | null {
-  const raw = store.get(KEY.day);
-  if (!raw) return null;
-  try {
-    const rec = JSON.parse(raw) as DailyRecord;
-    // A record from an older build, or one edited by hand, must not break the menu.
-    return typeof rec?.final === "boolean" && Number.isFinite(rec.run?.value) ? rec : null;
-  } catch {
-    return null;
-  }
-}
+const loadDaily = (): DailyRecord | null => parseDaily(store.get(KEY.day));
 const saveDaily = (rec: DailyRecord) => store.set(KEY.day, JSON.stringify(rec));
 
 // ---- setup ----
 const canvas = $<HTMLCanvasElement>("plant");
 const renderer = new Renderer(canvas);
+/** The 3D plant loads after the page is up. `flat` is the stand-in when WebGL2 is missing or lost. */
+let scene: Scene | null = null;
+let flat = false;
 const sfx = new Sfx();
 sfx.muted = store.get(KEY.muted) === "1";
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,14 +71,43 @@ let bannersShown = 0;
 function zoneTop(): number {
   return Math.round(window.innerHeight * 0.4);
 }
-function topInset(): number {
-  if (!$("coach").hidden || !$("hud").hidden) return zoneTop() + 52 + 4;
-  return zoneTop();
+/** Menus over the plant show it in the top part of the screen; play keeps it under the thumb. */
+function planLayout(): Layout {
+  const [w, h] = [window.innerWidth, window.innerHeight];
+  if (mode === "menu" || mode === "ready") return layout(w, h, game.bays, 4, h - zoneTop() - 10, false);
+  if (mode === "lesson") return layout(w, h, 1, 8, h - zoneTop() + 8);
+  return layout(w, h, game.bays, zoneTop() + 56, 10);
 }
+/** Set when the plant must be redrawn even behind a closed panel. */
+let stale = true;
 function relayout(): void {
   document.documentElement.style.setProperty("--zone", `${zoneTop()}px`);
-  renderer.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
-  lay = layout(window.innerWidth, window.innerHeight, game.bays, topInset(), 16);
+  const dpr = window.devicePixelRatio || 1;
+  renderer.resize(window.innerWidth, window.innerHeight, dpr);
+  lay = planLayout();
+  scene?.place(lay, game.machines.map((m) => m.spec.kind), window.innerWidth, window.innerHeight, dpr);
+  stale = true;
+}
+async function loadScene(): Promise<void> {
+  const el = $<HTMLCanvasElement>("scene");
+  try {
+    const { Scene } = await import("./scene");
+    scene = await Scene.create(el);
+    flat = scene === null;
+    el.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      scene = null;
+      flat = true;
+    });
+    el.addEventListener("webglcontextrestored", async () => {
+      scene = await Scene.create(el);
+      flat = scene === null;
+      relayout();
+    });
+  } catch {
+    flat = true;
+  }
+  relayout();
 }
 window.addEventListener("resize", relayout);
 calm.addEventListener?.("change", () => (fx.reducedMotion = calm.matches));
@@ -101,8 +123,9 @@ function setMute(m: boolean): void {
 setMute(sfx.muted);
 $("mute").addEventListener("click", () => setMute(!sfx.muted));
 
-function show(panel: "menu" | "paused" | "ready" | "result" | null): void {
-  for (const id of ["menu", "paused", "ready", "result"]) $(id).hidden = id !== panel;
+type Panel = "menu" | "paused" | "ready" | "result" | "lessons" | "lesson";
+function show(panel: Panel | null): void {
+  for (const id of ["menu", "paused", "ready", "result", "lessons", "lesson"]) $(id).hidden = id !== panel;
 }
 
 // ---- menu ----
@@ -124,6 +147,7 @@ function beginShift(): void {
   official = loadDaily() === null;
   game = new Game(dailySeed);
   renderer.reset();
+  scene?.reset();
   tutorial = null;
   if (official) saveDaily({ run: game.summary(), final: false });
   mode = "playing";
@@ -145,6 +169,7 @@ function beginTutorial(): void {
   tutorial = new Tutorial();
   game = tutorial.game;
   renderer.reset();
+  scene?.reset();
   mode = "tutorial";
   fx.popups = [];
   shownVisible = [];
@@ -175,6 +200,40 @@ $("learn").addEventListener("click", beginTutorial);
 $("coach-skip").addEventListener("click", endTutorial);
 $("ready-start").addEventListener("click", beginShift);
 $("again").addEventListener("click", beginShift);
+
+// ---- lessons ----
+const learn = new Learn($("lessons"), $("lesson"), {
+  stage(g) {
+    game = g;
+    mode = "lesson";
+    renderer.reset();
+    scene?.reset();
+    show("lesson");
+    relayout();
+  },
+  done: () => parseDone(store.get(KEY.lessons)),
+  markDone(id) {
+    store.set(KEY.lessons, JSON.stringify([...parseDone(store.get(KEY.lessons)), id]));
+  },
+  close: leaveLessons,
+});
+function openLessons(): void {
+  mode = "lessons";
+  show("lessons");
+  learn.showList();
+}
+/** One step back: from a lesson to the list, from the list to the menu. */
+function leaveLessons(): void {
+  if (mode === "lesson") return openLessons();
+  mode = "menu";
+  game = new Game(hashSeed(`demo:${today}`));
+  refreshMenu();
+  relayout();
+  show("menu");
+  $("lessons-open").focus({ preventScroll: true });
+}
+$("lessons-open").addEventListener("click", openLessons);
+$("result-learn").addEventListener("click", openLessons);
 
 // ---- pause ----
 function pause(): void {
@@ -268,6 +327,7 @@ window.addEventListener("keydown", (e) => {
     }
   } else if ((e.code === "KeyP" || e.code === "Escape") && mode === "playing") pause();
   else if ((e.code === "KeyP" || e.code === "Escape") && mode === "paused") resume();
+  else if (e.code === "Escape" && (mode === "lessons" || mode === "lesson")) leaveLessons();
 });
 
 // ---- events: sound, popups, screen reader ----
@@ -428,13 +488,17 @@ $("share").addEventListener("click", async () => {
 });
 
 // ---- loop ----
+let odd = false;
 let acc = 0;
 let last = performance.now();
 function frame(nowMs: number): void {
+  // Booked first, so a drawing error can never freeze a shift.
+  requestAnimationFrame(frame);
   const now = nowMs / 1000;
   const dt = Math.min(0.25, (nowMs - last) / 1000);
   last = nowMs;
-  const live = mode === "playing" || mode === "tutorial" || mode === "menu" || mode === "ready";
+  const demo = mode === "menu" || mode === "ready";
+  const live = demo || mode === "playing" || mode === "tutorial" || mode === "lesson";
   if (live && !document.hidden) {
     checkHold(now);
     acc += dt;
@@ -451,7 +515,12 @@ function frame(nowMs: number): void {
           }
           $("coach-text").textContent = tutorial.text;
         }
-      } else if (game.ended) game = new Game(hashSeed(`demo:${today}:${Math.floor(now)}`));
+      } else if (demo) {
+        // The menu's plant looks after itself.
+        const due = game.machines.findIndex((_, i) => game.visible(i) === "loud" || game.visible(i) === "broken");
+        if (due >= 0 && !game.job) game.tap(due);
+        if (game.ended) game = new Game(hashSeed(`demo:${today}:${Math.floor(now)}`));
+      }
       if (mode === "result") break;
     }
     if (mode === "playing" || mode === "tutorial") watchSigns(now);
@@ -467,13 +536,24 @@ function frame(nowMs: number): void {
     fx.point = null;
     fx.locked = [];
   }
-  renderer.draw(game, lay, now, fx);
-  requestAnimationFrame(frame);
+  // Menus run at half rate (a still on devices that struggle), and a plant hidden behind a panel is not redrawn.
+  odd = !odd;
+  if (stale || (live && !(demo && (odd || scene?.struggling)))) {
+    stale = false;
+    scene?.draw(game, now, fx);
+    if (scene?.tooSlow) {
+      scene = null;
+      flat = true;
+    }
+    renderer.draw(game, lay, now, fx, flat);
+  }
 }
 
 document.fonts?.ready.then(relayout);
 relayout();
 requestAnimationFrame(frame);
+// Let the menu paint first, then build the plant.
+requestAnimationFrame(() => setTimeout(loadScene, 0));
 
 // Read-only test hook for the browser smoke test.
 (window as unknown as { __fixwindow: () => unknown }).__fixwindow = () => ({
@@ -482,5 +562,6 @@ requestAnimationFrame(frame);
   value: game.value,
   visible: game.machines.map((_, i) => game.visible(i)),
   bays: lay.bays,
+  plant: scene ? "3d" : flat ? "flat" : "loading",
   tutorial: tutorial ? tutorial.text : null,
 });

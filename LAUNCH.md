@@ -17,7 +17,6 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 - [x] **Contrast:** body and secondary text 6.3:1 or better, the red alarm text 4.6:1, the button text 8.9:1.
 - [x] **Accessibility basics:** keyboard play (1 to 5, Shift + 1 to 5, P or Esc), visible focus ring, a spoken status line for screen readers, reduced-motion setting respected by the game and the panels.
 - [x] **Tests:** 40 unit tests and a full shift in a phone-sized browser at two screen sizes, green in CI.
-- [x] **Repo:** `acbalaga/fixwindow` is private.
 
 ## Not checked from here
 
@@ -30,4 +29,4 @@ Checked on 11 Dec 2026 against commit 6a4a371 on branch `v1`; fonts and size rec
 - [x] **Extra public addresses.** Off, on Fred's call: `workers_dev` and `preview_urls` are `false`, so only `fix.acbalaga.dev` serves the game.
 - [x] **Home screen icon.** PNG icons at 180 (iPhone), 192 and 512 px, plus maskable 192 and 512 for Android, linked in the head and manifest.
 - [ ] **acbalaga.dev index.** The index site doesn't list Fix Window yet. That's your step once it's live.
-- [ ] **Repo visibility.** Stays private unless you choose to open it.
+- [ ] **Repo visibility.** Private until Fred opens it. Code licence is MIT and the git history stays as it is (Fred, 22 Dec 2026). Turn on private vulnerability reporting when it opens, because SECURITY.md points to it.

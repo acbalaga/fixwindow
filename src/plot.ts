@@ -12,7 +12,7 @@ export const OUTCOME_COLOR: Record<Outcome, string> = {
 };
 
 /** x on the curve: 0 new part, 0.45 inspect-P, 1 F. */
-const P_X = 0.45;
+export const P_X = 0.45;
 export const ZONES: { from: number; to: number; outcome: Outcome; label: string }[] = [
   { from: 0, to: P_X, outcome: "tooEarly", label: "Too early" },
   { from: P_X, to: P_X + (1 - P_X) * VISIBLE_P, outcome: "early", label: "Early" },
@@ -27,7 +27,7 @@ export function condition(x: number): number {
   return 1 - t * t;
 }
 
-function el(name: string, attrs: Record<string, string | number>, text?: string): SVGElement {
+export function el(name: string, attrs: Record<string, string | number>, text?: string): SVGElement {
   const e = document.createElementNS(NS, name);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
   if (text) e.textContent = text;

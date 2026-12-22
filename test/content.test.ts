@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Release gate: English only, and generic plant machines with no real brands or sites.
@@ -24,12 +24,17 @@ const TAGALOG = new Set(
   hindi oo wala meron ito iyan yan ka ko mo kami tayo sila natin ba pa din rin kasi pero para gawa ayusin sira makina bomba
   bentilador magaling ingat bilis dali hala grabe naku ano bakit saan kailan sino paano pwede puwede kuryente tubig init`.split(/\s+/),
 );
+/** Extra names to keep out of the game, one per line. The list itself is private, so git ignores the file. */
+function privateWords(): string[] {
+  const f = new URL("private-words.txt", import.meta.url);
+  return existsSync(f) ? readFileSync(f, "utf8").toLowerCase().split(/\s+/).filter(Boolean) : [];
+}
 const BRANDS = [
   "siemens", "abb", "vestas", "huawei", "sungrow", "schneider", "caterpillar", "cummins", "grundfos", "flowserve", "hitachi",
   "mitsubishi", "toshiba", "nordex", "goldwind", "envision", "tesla", "byd", "catl", "fluence", "wartsila", "emerson",
   "honeywell", "yokogawa", "skf", "timken", "weg", "danfoss", "eaton", "sma", "fronius", "enphase", "solaredge", "jinko",
-  "longi", "trina", "canadian", "meralco", "ngcp", "psalm", "nac", "epi", "nickel", "bakun", "negros", "cawag", "sispc", "cspc",
-  "bangui", "burgos", "tarlac", "pililla",
+  "longi", "trina", "canadian",
+  ...privateWords(),
 ];
 
 describe("player-facing text", () => {
