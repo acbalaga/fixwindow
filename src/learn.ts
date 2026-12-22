@@ -71,8 +71,7 @@ export class Learn {
     const title = h("h2", "", "Learn the P-F curve");
     title.tabIndex = -1;
     this.list.replaceChildren(
-      title,
-      h("p", "tag", "Six short lessons on how machines fail and when to step in. No engineering background needed."),
+      h("div", "lessons-head", title, h("p", "tag", "Six short lessons on how machines fail and when to step in. No engineering background needed.")),
       h("ol", "lessons", ...items),
       h("div", "actions", back),
     );
