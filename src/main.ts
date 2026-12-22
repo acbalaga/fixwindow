@@ -67,6 +67,12 @@ let shownVisible: Visible[] = [];
 let lastBeep = 0;
 let bannersShown = 0;
 
+/** A landscape desktop window. The CSS desktop block uses the same query; everything else gets the one-thumb layout. */
+const desktop = window.matchMedia("(min-width: 900px) and (min-height: 500px) and (orientation: landscape)");
+/** Width of the text panel beside the plant on a desktop window. */
+function sideWidth(): number {
+  return Math.round(Math.min(600, Math.max(420, window.innerWidth * 0.4)));
+}
 // One-thumb rule: every control sits in the bottom 60% of a portrait screen.
 function zoneTop(): number {
   return Math.round(window.innerHeight * 0.4);
@@ -74,6 +80,13 @@ function zoneTop(): number {
 /** Menus over the plant show it in the top part of the screen; play keeps it under the thumb. */
 function planLayout(): Layout {
   const [w, h] = [window.innerWidth, window.innerHeight];
+  if (desktop.matches) {
+    const beside = { left: sideWidth() };
+    if (mode === "menu" || mode === "ready") return layout(w, h, game.bays, Math.round(h * 0.12), Math.round(h * 0.06), false, beside);
+    if (mode === "lesson") return layout(w, h, 1, Math.round(h * 0.16), Math.round(h * 0.12), true, beside);
+    // Clear of the score bar, or of the taller tutorial note.
+    return layout(w, h, game.bays, mode === "tutorial" ? 112 : 80, 16, true, { left: 0 });
+  }
   if (mode === "menu" || mode === "ready") return layout(w, h, game.bays, 4, h - zoneTop() - 10, false);
   if (mode === "lesson") return layout(w, h, 1, 8, h - zoneTop() + 8);
   return layout(w, h, game.bays, zoneTop() + 56, 10);
@@ -82,6 +95,7 @@ function planLayout(): Layout {
 let stale = true;
 function relayout(): void {
   document.documentElement.style.setProperty("--zone", `${zoneTop()}px`);
+  document.documentElement.style.setProperty("--side", `${sideWidth()}px`);
   const dpr = window.devicePixelRatio || 1;
   renderer.resize(window.innerWidth, window.innerHeight, dpr);
   lay = planLayout();

@@ -9,5 +9,7 @@ export default defineConfig({
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"] } },
     { name: "small-phone", use: { ...devices["iPhone SE"], defaultBrowserType: "chromium" } },
+    // Touch stays on so the same test can tap; the layout only looks at the window's shape.
+    { name: "desktop", use: { viewport: { width: 1440, height: 900 }, hasTouch: true } },
   ],
 });

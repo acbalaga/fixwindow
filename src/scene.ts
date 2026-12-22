@@ -62,7 +62,7 @@ const QUALITY = [
 
 export class Scene {
   private meshes = new Map<Kind, Loaded>();
-  private cam: Camera = { w: 1, h: 1, f: 1, dist: 1, pitch: PITCH };
+  private cam: Camera = { w: 1, h: 1, cx: 0.5, f: 1, dist: 1, pitch: PITCH };
   private slots: Slot[] = [];
   private floor: Mesh | null = null;
   private yardMesh: Mesh;
@@ -134,10 +134,10 @@ export class Scene {
     const ch = l.cards ? cardHeight(first) : 0;
     const room = first.h - ch;
     const ppu = Math.min((first.w * 0.86) / 2.8, room / 2.3);
-    const cam: Camera = { w: width, h: height, f: height * 2.6, dist: (height * 2.6) / ppu, pitch: PITCH };
+    const cam: Camera = { w: width, h: height, cx: l.cx, f: height * 2.6, dist: (height * 2.6) / ppu, pitch: PITCH };
     // Hold the machines at the wanted size where they stand, not at the middle of the screen.
     const mid = (first.y + l.bays[l.bays.length - 1]!.y + first.h) / 2;
-    cam.dist *= ppu / groundAt(cam, width / 2, mid).ppu;
+    cam.dist *= ppu / groundAt(cam, l.cx, mid).ppu;
     this.cam = cam;
 
     const old = this.slots;
@@ -145,7 +145,7 @@ export class Scene {
     this.slots = kinds.map((kind, i) => {
       const r = l.bays[i]!;
       const at = groundAt(cam, r.x + r.w / 2, foot(r));
-      const side = Math.sign(r.x + r.w / 2 - width / 2);
+      const side = Math.sign(r.x + r.w / 2 - l.cx);
       // Both columns run straight up the yard; perspective narrows them with distance.
       const x = l.bays.length === 1 ? 0 : side * Math.abs(groundAt(cam, r.x + r.w / 2 + side * 5, mid).x);
       const yaw = l.bays.length === 1 ? 0.42 : -side * 0.42;

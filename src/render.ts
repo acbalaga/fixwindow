@@ -30,32 +30,49 @@ export interface Rect {
   h: number;
 }
 
+/** A machine's tap area, and how much its card and labels are enlarged: 1 on phones, more on a big window. */
+export interface Bay extends Rect {
+  k: number;
+}
+
 export interface Layout {
   /** Tap area of each machine, in machine order. */
-  bays: Rect[];
+  bays: Bay[];
+  /** Screen x of the walkway. */
+  cx: number;
+  /** Desktop layout: the reading's line gets the full height of its card. */
+  wide: boolean;
   /** Whether each machine shows its reading card. The menu's plant goes without. */
   cards: boolean;
 }
 
-/** Widest the machine area gets, so a desktop window still reads as one plant. */
+/** Widest the machine area gets on phones and tablets. */
 const MAX_W = 720;
+/** On a desktop window the plant may be this many times as wide as it is tall. */
+const WIDE_RATIO = 1.35;
+/** Bay height that a card at phone size suits; taller desktop bays enlarge it. */
+const WIDE_BAY = 200;
 
 /**
  * Machines stand on alternate sides of a walkway: 1, 3 and 5 on the left, 2 and 4 on the right, each half
  * a row further along. The next machine in line is always the one across the aisle.
+ * `wide` is the desktop layout: the plant fills the window from `left` across, and cards grow with it.
  */
-export function layout(width: number, height: number, n: number, top: number, bottom: number, cards = true): Layout {
-  const w = Math.min(MAX_W, width - 12);
-  const x0 = (width - w) / 2;
+export function layout(width: number, height: number, n: number, top: number, bottom: number, cards = true, wide?: { left: number }): Layout {
   const avail = height - top - bottom;
-  if (n === 1) return { bays: [{ x: x0, y: top, w, h: avail }], cards };
+  const left = wide?.left ?? 0;
+  const w = wide ? Math.min(avail * WIDE_RATIO, (width - left) * 0.86) : Math.min(MAX_W, width - 12);
+  const cx = (left + width) / 2;
+  const x0 = cx - w / 2;
+  const zoom = (h: number) => (wide ? clamp(h / WIDE_BAY, 1, 2) : 1);
+  if (n === 1) return { bays: [{ x: x0, y: top, w, h: avail, k: zoom(avail / 2) }], cx, wide: !!wide, cards };
   const gap = 6;
   const rows = Math.ceil(n / 2);
   const pitch = Math.max(44 + gap, (avail + gap) / rows);
   const cw = (w - gap) / 2;
-  const bays: Rect[] = [];
-  for (let i = 0; i < n; i++) bays.push({ x: x0 + (i % 2) * (cw + gap), y: top + (i * pitch) / 2, w: cw, h: pitch - gap });
-  return { bays, cards };
+  const bays: Bay[] = [];
+  for (let i = 0; i < n; i++) bays.push({ x: x0 + (i % 2) * (cw + gap), y: top + (i * pitch) / 2, w: cw, h: pitch - gap, k: zoom(pitch - gap) });
+  return { bays, cx, wide: !!wide, cards };
 }
 
 export function bayAt(l: Layout, x: number, y: number): number | null {
@@ -68,8 +85,8 @@ export function bayAt(l: Layout, x: number, y: number): number | null {
 }
 
 /** Height of the reading card at the foot of a bay. */
-export function cardHeight(r: Rect): number {
-  return clamp(r.h * 0.4, 36, 66);
+export function cardHeight(r: Bay): number {
+  return clamp(r.h * 0.4, 36 * r.k, 66 * r.k);
 }
 
 export interface Popup {
@@ -140,13 +157,20 @@ export class Renderer {
         this.shown[i] = v;
       }
       if (flat) this.drawFlat(game, l.bays[i]!, i, v);
-      if (l.cards) this.drawBay(game, l.bays[i]!, i, v, now, fx);
+      if (l.cards) {
+        // Drawn at phone size, then enlarged as one piece, so text and lines keep their proportions.
+        const { x, y, w, h, k } = l.bays[i]!;
+        c.save();
+        c.scale(k, k);
+        this.drawBay(game, { x: x / k, y: y / k, w: w / k, h: h / k, k: 1 }, i, v, now, fx, l.wide);
+        c.restore();
+      }
     }
     this.drawPopups(l, now, fx);
     if (fx.banner && now - fx.banner.born < 2.4) this.drawBanner(fx.banner.text, now - fx.banner.born, l);
   }
 
-  private drawFlat(game: Game, r: Rect, i: number, v: Visible): void {
+  private drawFlat(game: Game, r: Bay, i: number, v: Visible): void {
     const c = this.ctx;
     const m = game.machines[i]!;
     const b = machineBox(r);
@@ -165,7 +189,7 @@ export class Renderer {
     c.fillText(sign, b.cx, b.cy + 14);
   }
 
-  private drawBay(game: Game, r: Rect, i: number, v: Visible, now: number, fx: Fx): void {
+  private drawBay(game: Game, r: Bay, i: number, v: Visible, now: number, fx: Fx, wide: boolean): void {
     const c = this.ctx;
     const m = game.machines[i]!;
     const loud = v === "loud";
@@ -234,7 +258,7 @@ export class Renderer {
 
     // The reading, with a scan or repair shown over it.
     const T = trendRect(r);
-    this.drawTrend(game, T, i, v);
+    this.drawTrend(game, T, i, v, wide);
     if (game.revealed(i) && v !== "repair") this.drawScan(game, T, i, now);
     else if (target && game.job?.type === "inspect") this.drawScanning(T, now, game.job.stage === "work");
     if (v === "repair" || (target && game.job?.type === "fix")) this.drawRepair(game, T, i, v);
@@ -290,7 +314,7 @@ export class Renderer {
   }
 
   /** The live reading of one machine: a scrolling line against its warning and alarm limits. */
-  private drawTrend(game: Game, T: Rect, i: number, v: Visible): void {
+  private drawTrend(game: Game, T: Rect, i: number, v: Visible, wide: boolean): void {
     const c = this.ctx;
     const m = game.machines[i]!;
     c.save();
@@ -307,7 +331,7 @@ export class Renderer {
     const x0 = T.x + 6;
     const x1 = T.x + T.w - 8;
     // A short panel gives the plot its full height; the reading's name sits over the empty top.
-    const short = T.h < 40;
+    const short = wide || T.h < 40;
     const y0 = short ? T.y + 4 : T.y + 18;
     const y1 = short ? T.y + T.h - 4 : T.y + T.h - 6;
     const yOf = (val: number) => y1 - (Math.min(val, 0.95) / 0.95) * (y1 - y0);
@@ -501,7 +525,8 @@ export class Renderer {
     }
     c.fillStyle = COLORS.amber;
     c.fillText(total >= 4.9 ? "REBUILD AFTER BREAKDOWN" : "REPAIRING", T.x + 6, T.y + 5);
-    const compact = T.h < 40;
+    // Under 42 px the time left would touch the bar if it sat below it.
+    const compact = T.h < 42;
     const bx = T.x + 8;
     const bw = T.w - 16;
     const by = compact ? T.y + T.h - 13 : T.y + T.h / 2 - 4;
@@ -537,8 +562,8 @@ export class Renderer {
       c.save();
       c.globalAlpha = clamp((1.4 - age) / 0.4, 0, 1);
       c.translate(box.cx, box.cy - (fx.reducedMotion ? 0 : rise * 18));
-      c.scale(pop, pop);
-      this.pill(p.text, 0, 0, clamp(r.h * 0.12, 14, 17), p.color);
+      c.scale(pop * r.k, pop * r.k);
+      this.pill(p.text, 0, 0, clamp((r.h / r.k) * 0.12, 14, 17), p.color);
       c.restore();
     }
   }
@@ -547,12 +572,14 @@ export class Renderer {
     const c = this.ctx;
     const r = l.bays[0]!;
     const w = Math.min(this.width - 40, 340);
-    const x = (this.width - w) / 2;
+    const x = -w / 2;
     const inP = clamp(age / 0.3, 0, 1);
     const outP = clamp((2.4 - age) / 0.3, 0, 1);
     const slide = (1 - (1 - inP) ** 3) * outP;
-    const y = r.y - 30 + 34 * slide;
+    const y = -30 + 34 * slide;
     c.save();
+    c.translate(l.cx, r.y);
+    c.scale(r.k, r.k);
     c.globalAlpha = Math.min(inP, outP);
     c.fillStyle = "rgba(20, 23, 27, 0.94)";
     roundRect(c, x, y, w, 40, 10);
@@ -565,7 +592,7 @@ export class Renderer {
     c.fillStyle = COLORS.text;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(text, this.width / 2, y + 20);
+    c.fillText(text, 0, y + 20);
     c.restore();
   }
 }
@@ -574,22 +601,23 @@ export class Renderer {
 const SIGN_WORD: Record<Kind, string> = { pump: "Leaking", fan: "Guard rattling", gearbox: "Leaking oil", transformer: "Hot spot on tank", inverter: "Smoke from vent" };
 
 /** Where the machine stands in its tap area. */
-export function machineBox(r: Rect): { cx: number; cy: number; size: number } {
+export function machineBox(r: Bay): { cx: number; cy: number; size: number } {
   const h = r.h - cardHeight(r);
   return { cx: r.x + r.w / 2, cy: r.y + h / 2, size: h };
 }
 
-export function cardRect(r: Rect): Rect {
+export function cardRect(r: Bay): Rect {
   const h = cardHeight(r);
-  const w = Math.min(r.w * 0.9, 260);
+  const w = Math.min(r.w * 0.9, 260 * r.k);
   return { x: r.x + (r.w - w) / 2, y: r.y + r.h - h, w, h };
 }
 
 /** The trend panel inside the card. */
-export function trendRect(r: Rect): Rect {
-  const k = cardRect(r);
-  const top = k.h < 44 ? 17 : 21;
-  return { x: k.x + 4, y: k.y + top, w: k.w - 8, h: k.h - top - 4 };
+export function trendRect(r: Bay): Rect {
+  const card = cardRect(r);
+  const top = (card.h < 44 * r.k ? 17 : 21) * r.k;
+  const pad = 4 * r.k;
+  return { x: card.x + pad, y: card.y + top, w: card.w - pad * 2, h: card.h - top - pad };
 }
 
 export function statusOf(game: Game, i: number, v: Visible): { word: string; color: string } {
