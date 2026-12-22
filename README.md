@@ -72,7 +72,7 @@ npm run dev
 | `npm run typecheck` | TypeScript |
 | `npm run build` | Static site in `dist/` |
 | `npm run budget` | Fails if the build passes 500 KB, or 60 KB of gzipped script |
-| `npm run e2e` | A full shift in a phone-sized browser (build first) |
+| `npm run e2e` | A full shift at two phone sizes and one desktop size (build first) |
 | `npm run bots` | Scores for scripted players, used to tune the game |
 
 ### How it's built

@@ -90,6 +90,7 @@
     </section>
 
     <section id="result" class="panel result" aria-live="polite" hidden>
+      <div class="part score">
       <h2 id="result-title"></h2>
       <p class="big" id="result-value">0</p>
       <p class="rank" id="result-rank"></p>
@@ -99,10 +100,14 @@
         <div><dt>Breakdowns</dt><dd id="r-breakdowns"></dd></div>
         <div><dt>Life used</dt><dd id="r-life"></dd></div>
       </dl>
+      </div>
+      <div class="part chart">
       <figure class="curve">
         <svg id="pf" viewBox="0 0 320 150" role="img" aria-labelledby="pf-cap"></svg>
         <figcaption id="pf-cap">Engineers call this the P-F curve: the time between the first warning (P) and failure (F). Real ones run days to months; this shift squeezes them into seconds.</figcaption>
       </figure>
+      </div>
+      <div class="part next">
       <p class="squares" id="result-squares"></p>
       <p class="played" id="result-note"></p>
       <div class="actions">
@@ -110,6 +115,8 @@
         <button id="again" class="btn ghost" type="button">Play again</button>
       </div>
       <button id="result-learn" class="btn ghost wide" type="button">Learn the P-F curve</button>
+      </div>
+      <div class="part more">
       <button id="how" class="link-btn" type="button" aria-expanded="false" aria-controls="how-text">How it works</button>
       <div id="how-text" class="how" hidden>
         <p>Every machine wears out on a hidden curve. A fault starts at P, the reading creeps up, then crosses the amber line (WARNING), then the red line (CRITICAL), and the machine breaks at F.</p>
@@ -117,6 +124,7 @@
         <p>Each running machine earns 10 a second. From 30 s, a machine can show a warning with nothing wrong; its reading stays flat, and a scan tells you. Three machines down at once trips the plant and ends the shift.</p>
       </div>
       <pre class="share-preview" id="share-preview"></pre>
+      </div>
     </section>
 
     <section id="lessons" class="panel" aria-label="Lessons" hidden></section>

@@ -13,7 +13,7 @@ A one-thumb portrait maintenance game for fix.acbalaga.dev. Static site, deploye
 - `src/lessons.ts`: lesson text and numbers. `src/learn.ts`: the lesson screens.
 - `src/plot.ts`: the P-F chart on the result screen (SVG).
 - `src/tutorial.ts`: the scripted first shift. `src/main.ts`: input, loop, HUD, menus. `src/audio.ts`: synthesized sounds.
-- `test/`: Vitest for the simulation and game bits. `e2e/`: Playwright tutorial and full shift at phone size.
+- `test/`: Vitest for the simulation and game bits. `e2e/`: Playwright tutorial and full shift at two phone sizes and one desktop size.
 
 ## Rules
 
@@ -23,6 +23,7 @@ A one-thumb portrait maintenance game for fix.acbalaga.dev. Static site, deploye
 - After a change to numbers in `sim.ts`, run `npm run bots` and keep `test/game-bits.test.ts` green: tapping on a timer must score well under a careful player, and breakdown-only play must stay in the lowest rank.
 - No network calls at runtime, no cookies, no third-party origins (CSP in `public/_headers`).
 - Exact dependency versions, lockfile committed. Justify any new package in the PR.
+- Phones and portrait screens use the one-thumb layout. Landscape windows from 900 x 500 px use the desktop layout: the media query in `main.ts` and the one in `style.css` must match.
 - Copy: plain English, no Tagalog. No em dashes in user-facing copy.
 - Keep the size budget green (`npm run budget`).
 - Fonts in `public/fonts/` are SIL OFL 1.1 cut to Latin. Keep each OFL file next to its font, and add no font without a license that allows bundling.

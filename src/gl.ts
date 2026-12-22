@@ -226,10 +226,12 @@ export interface Draw {
   noShadow?: boolean;
 }
 
-/** Camera looking down at the ground point (0, 0, 0), which lands in the middle of the screen. */
+/** Camera looking down at the ground point (0, 0, 0), which lands at screen x `cx`, halfway down the screen. */
 export interface Camera {
   w: number;
   h: number;
+  /** Screen x of the view's centre line, off the middle when a panel covers one side. */
+  cx: number;
   /** Focal length in CSS pixels. */
   f: number;
   dist: number;
@@ -244,6 +246,7 @@ export function viewProj(c: Camera): Mat {
   const p = new Float32Array(16);
   p[0] = (2 * c.f) / c.w;
   p[5] = (2 * c.f) / c.h;
+  p[8] = 1 - (2 * c.cx) / c.w;
   p[10] = -(far + near) / (far - near);
   p[11] = -1;
   p[14] = (-2 * far * near) / (far - near);
@@ -256,13 +259,13 @@ export function groundAt(c: Camera, px: number, py: number): { x: number; z: num
   const q = (c.h / 2 - py) / c.f;
   const z = (q * c.dist) / (q * k - s);
   const depth = c.dist - z * k;
-  return { x: ((px - c.w / 2) * depth) / c.f, z, ppu: c.f / depth };
+  return { x: ((px - c.cx) * depth) / c.f, z, ppu: c.f / depth };
 }
 export function project(c: Camera, p: V3): { x: number; y: number } {
   const s = Math.sin(c.pitch);
   const k = Math.cos(c.pitch);
   const depth = c.dist - (p[1] * s + p[2] * k);
-  return { x: c.w / 2 + (c.f * p[0]) / depth, y: c.h / 2 - (c.f * (p[1] * k - p[2] * s)) / depth };
+  return { x: c.cx + (c.f * p[0]) / depth, y: c.h / 2 - (c.f * (p[1] * k - p[2] * s)) / depth };
 }
 
 const VS = `#version 300 es
